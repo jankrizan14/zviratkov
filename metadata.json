@@ -1,0 +1,5 @@
+{
+  "name": "ZVÍŘÁTKOV 4.6.0",
+  "description": "Czech animal collection and egg hatching game migrated to run on Node.js/Express.",
+  "requestFramePermissions": []
+}
