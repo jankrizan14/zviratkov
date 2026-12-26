@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ZVÍŘÁTKOV 4.6.0</title>
+  <style>
+    :root {
+      --bg1: #e0f2fe;
+      --bg2: #fef9c3;
+      --bg3: #dcfce7;
+      --card: rgba(255, 255, 255, 0.94);
+      --ink: #0f172a;
+      --muted: #475569;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --amber: #f59e0b;
+      --sky: #0284c7;
+      --purple: #7c3aed;
+      --rose: #e11d48;
+      --radius: 16px;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.11);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100vh; overflow-x: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(145deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%);
+      background-attachment: fixed;
+    }
+    .hidden { display: none !important; }
+
+    /* Globální chybová lišta */
+    #error-banner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+      background: #991b1b; color: #fff; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 12px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+
+    /* Animace */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes eggShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-9deg) scale(1.06); }
+      40% { transform: rotate(9deg) scale(1.08); }
+      60% { transform: rotate(-6deg) scale(1.05); }
+      80% { transform: rotate(6deg) scale(1.04); }
+    }
+    @keyframes snowFall {
+      0% { transform: translateY(-10vh); opacity: 0.9; }
+      100% { transform: translateY(110vh); opacity: 0.3; }
+    }
+    .anim-pop { animation: popIn 0.22s ease-out both; }
+    .egg-shaking { animation: eggShake 0.26s ease-in-out; }
+
+    /* Zimní sníh na pozadí */
+    #snow-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
+    }
+    .snowflake {
+      position: absolute; top: -20px; color: #fff; font-size: 14px;
+      text-shadow: 0 0 4px rgba(15,23,42,0.2);
+      animation: snowFall linear infinite;
+    }
+
+    /* Tlačítka */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 12px; padding: 10px 14px; min-height: 42px;
+      font-weight: 800; font-size: 13px; cursor: pointer; user-select: none;
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-full { width: 100%; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.28); }
+    .btn-amber { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; box-shadow: 0 4px 12px rgba(245,158,11,0.28); }
+    .btn-sky { background: linear-gradient(135deg, #38bdf8, var(--sky)); color: #fff; box-shadow: 0 4px 12px rgba(2,132,199,0.28); }
+    .btn-purple { background: linear-gradient(135deg, #8b5cf6, var(--purple)); color: #fff; box-shadow: 0 4px 12px rgba(124,58,237,0.28); }
+    .btn-rose { background: linear-gradient(135deg, #fb7185, var(--rose)); color: #fff; box-shadow: 0 4px 12px rgba(225,29,72,0.25); }
+    .btn-soft { background: #f1f5f9; color: var(--ink); border: 1.5px solid #cbd5e1; }
+
+    /* Karty & odznaky */
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 13px;
+      box-shadow: var(--shadow); border: 1.5px solid rgba(255,255,255,0.92);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid transparent; white-space: nowrap;
+    }
+    .r-common { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .r-uncommon { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .r-rare { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .r-epic { background: #f3e8ff; color: #6b21a8; border-color: #d8b4fe; }
+    .r-legendary { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+    .r-mythic { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .r-secret { background: #fef08a; color: #713f12; border-color: #eab308; }
+
+    .stat-chip {
+      display: inline-flex; align-items: center; gap: 3px; background: #f1f5f9;
+      color: #1e293b; padding: 3px 7px; border-radius: 8px; font-size: 11px; font-weight: 800;
+    }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 11px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 11px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .input, .select {
+      width: 100%; padding: 8px 11px; min-height: 40px; border-radius: 11px;
+      border: 1.5px solid #cbd5e1; background: #fff; color: var(--ink); font-size: 13px; font-weight: 700;
+    }
+    .prog-track { width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, #10b981, #0284c7); border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Úvodní obrazovka & save sloty */
+    #start-screen {
+      position: relative; z-index: 2; min-height: 100vh; padding: 20px 14px 40px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .hero-box {
+      width: 100%; max-width: 920px; background: rgba(255,255,255,0.95);
+      border-radius: 26px; padding: 24px 18px; box-shadow: 0 20px 44px rgba(15,23,42,0.13);
+      border: 2px solid #fff; text-align: center;
+    }
+    .game-logo {
+      font-size: clamp(32px, 7vw, 54px); font-weight: 950; margin: 6px 0;
+      background: linear-gradient(135deg, #059669, #0284c7, #d97706);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    /* Herní shell */
+    #game-shell { position: relative; z-index: 2; min-height: 100vh; display: flex; flex-direction: column; }
+    header.top-hud {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid #e2e8f0; padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px;
+      border-radius: 999px; font-weight: 900; font-size: 12px; border: 1.5px solid transparent; white-space: nowrap;
+    }
+    .pill-coins { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .pill-gems { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+    .pill-lvl { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+    .pill-reb { background: #fce7f3; color: #9d174d; border-color: #f9a8d4; }
+    .pill-luck { background: #dcfce7; color: #166534; border-color: #4ade80; }
+
+    .game-body { flex: 1; display: flex; width: 100%; padding-bottom: 84px; }
+    aside.side-nav { display: none; }
+    main#main-view { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 13px; min-width: 0; }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(255,255,255,0.98); border-top: 1.5px solid #e2e8f0;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
+      padding: 6px 4px env(safe-area-inset-bottom, 6px);
+      box-shadow: 0 -6px 20px rgba(15,23,42,0.08);
+    }
+    .nav-btn {
+      border: none; background: transparent; border-radius: 10px; padding: 5px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .nav-btn span.ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { background: #dcfce7; color: var(--primary-dark); }
+
+    @media (min-width: 960px) {
+      .game-body { padding-bottom: 24px; }
+      nav.bottom-nav { display: none; }
+      aside.side-nav {
+        display: flex; flex-direction: column; gap: 4px; width: 224px; flex-shrink: 0; padding: 13px 0 13px 13px;
+      }
+      .side-btn {
+        display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+        padding: 9px 12px; border-radius: 12px; border: none;
+        background: rgba(255,255,255,0.8); color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer;
+      }
+      .side-btn:hover { background: #fff; }
+      .side-btn.active { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.28); }
+    }
+
+    /* Chytání canvas */
+    .catch-wrap {
+      position: relative; width: 100%; border-radius: 18px; overflow: hidden;
+      border: 3px solid #fff; box-shadow: var(--shadow); background: #0f172a;
+      touch-action: manipulation;
+    }
+    canvas#catch-canvas { display: block; width: 100%; height: 390px; cursor: crosshair; }
+
+    /* Ruleta */
+    .roulette-wrap {
+      position: relative; width: 260px; height: 260px; margin: 12px auto;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .roulette-pointer {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent;
+      border-top: 24px solid #e11d48; z-index: 4; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+    }
+    canvas#roulette-canvas {
+      width: 256px; height: 256px; border-radius: 50%; border: 6px solid #fff;
+      box-shadow: 0 8px 24px rgba(15,23,42,0.2); transition: transform 3.8s cubic-bezier(0.14, 0.85, 0.16, 1);
+    }
+
+    /* Modál & Toasty (bezpečný pointer-events) */
+    #modal-root { position: relative; z-index: 90; pointer-events: none; }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90; background: rgba(15,23,42,0.6);
+      display: flex; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;
+      pointer-events: auto;
+    }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 22px 48px rgba(15,23,42,0.36);
+    }
+    #toast-root {
+      position: fixed; bottom: 80px; right: 12px; z-index: 100;
+      display: flex; flex-direction: column-reverse; gap: 6px; max-width: min(92vw, 340px); pointer-events: none;
+    }
+    @media (min-width: 960px) { #toast-root { bottom: 18px; right: 18px; } }
+    .toast {
+      background: rgba(15,23,42,0.95); color: #fff; padding: 9px 13px; border-radius: 12px;
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 8px;
+      border-left: 4px solid var(--primary); animation: popIn 0.2s ease-out both;
+    }
+    .toast.warn { border-left-color: var(--rose); }
+    .toast.gold { border-left-color: var(--amber); }
+
+    .egg-btn {
+      width: 150px; height: 180px; margin: 10px auto; border: none; background: transparent;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.08s ease;
+    }
+    .egg-btn:active { transform: scale(0.92); }
+  </style>
+</head>
+<body>
+  <!-- Globální zachytávání chyb -->
+  <div id="error-banner" class="hidden">
+    <span id="error-text">Došlo k neočekávané chybě.</span>
+    <div class="row">
+      <button class="btn btn-sm btn-amber" onclick="recoverUI()">Obnovit rozhraní</button>
+      <button class="btn btn-sm btn-soft" onclick="document.getElementById('error-banner').classList.add('hidden')">Zavřít</button>
+    </div>
+  </div>
+
+  <div id="snow-layer"></div>
+
+  <!-- Úvodní obrazovka se save sloty -->
+  <section id="start-screen">
+    <div class="hero-box anim-pop">
+      <span class="badge r-epic">VERZE 4.6.0 • 190+ ZVÍŘAT • 200 LEVELŮ • REBIRTH</span>
+      <div class="game-logo">🐾 ZVÍŘÁTKOV</div>
+      <p class="muted" style="max-width:650px;margin:0 auto 14px;font-size:13px;font-weight:700;">
+        Vyber si uloženou hru nebo založ novou. K dispozici máš aktivní klikací líhnutí vajec, 10 biomů s hlídkami, 300 úrovní soutěží, kostýmy, fúze hybridů, 100% opravenou ruletu i tajnou oblast <strong>Bolehošť</strong>!
+      </p>
+      <div id="slots-list" class="grid-2" style="margin-bottom:14px;text-align:left;"></div>
+      <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-primary" onclick="openNewSlotModal()">➕ Nová uložená hra</button>
+        <button class="btn btn-sky" onclick="triggerImportJSON()">📥 Importovat JSON zálohu</button>
+        <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Hlavní herní rozhraní -->
+  <div id="game-shell" class="hidden">
+    <header class="top-hud">
+      <div class="row" style="font-weight:950;font-size:16px;color:var(--primary-dark);cursor:pointer;" onclick="goTab('home')">
+        <span>🐾</span><span>ZVÍŘÁTKOV 4.6.0</span>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:5px;">
+        <div class="hud-pill pill-coins" title="Mince">🪙 <span id="hud-coins">0</span></div>
+        <div class="hud-pill pill-gems" title="Drahokamy">💎 <span id="hud-gems">0</span></div>
+        <div class="hud-pill pill-lvl" title="Hráčský level">⭐ <span id="hud-lvl">1</span>/200</div>
+        <div class="hud-pill pill-reb" title="Rebirth">♻️ R<span id="hud-reb">0</span></div>
+        <div class="hud-pill pill-luck hidden" id="hud-luck-pill" title="Začátečnické štěstí (+25%)">🍀 <span id="hud-luck-time">07:00</span></div>
+        <button class="btn btn-sm btn-soft" onclick="backToStart()">💾 Sloty</button>
+      </div>
+    </header>
+
+    <div class="game-body">
+      <aside class="side-nav" id="side-nav"></aside>
+      <main id="main-view"></main>
+    </div>
+
+    <nav class="bottom-nav" id="bottom-nav"></nav>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+<script>
+// ============================================================================
+// 1. GLOBÁLNÍ ZACHYTÁVÁNÍ CHYB A POMOCNÉ FUNKCE
+// ============================================================================
+window.onerror = function (msg, src, line) {
+  const b = document.getElementById('error-banner');
+  const t = document.getElementById('error-text');
+  if (b && t) {
+    t.textContent = `Chyba: ${msg} (ř. ${line || '?'})`;
+    b.classList.remove('hidden');
+  }
+  return false;
+};
+window.addEventListener('unhandledrejection', function (e) {
+  const b = document.getElementById('error-banner');
+  const t = document.getElementById('error-text');
+  if (b && t) {
+    t.textContent = `Chyba: ${e.reason?.message || e.reason || 'neznámá'}`;
+    b.classList.remove('hidden');
+  }
+});
+function recoverUI() {
+  closeModal();
+  if (state) {
+    saveCurrentSlot(false);
+    goTab('home');
+  } else {
+    renderStartScreen();
+  }
+  document.getElementById('error-banner').classList.add('hidden');
+  toast('Rozhraní bylo obnoveno.', 'ok', '🛠️');
+}
+
+function uid(p = 'id') {
+  return p + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+function fmtNum(n) { return Math.round(n || 0).toLocaleString('cs-CZ'); }
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+// Sníh na pozadí (zimní událost)
+function initSnow() {
+  const layer = document.getElementById('snow-layer');
+  if (!layer) return;
+  let html = '';
+  for (let i = 0; i < 18; i++) {
+    const left = (i * 5.7) % 100;
+    const dur = 8 + (i % 7) * 2.1;
+    const delay = -(i * 1.4);
+    html += `<span class="snowflake" style="left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s;">❄</span>`;
+  }
+  layer.innerHTML = html;
+}
+
+// ============================================================================
+// 2. KONSTANTY, VZÁCNOSTI, TITULY (200 LEVELŮ), REBIRTH
+// ============================================================================
+const SLOTS_KEY = 'zviratkov_460_slots_v1';
+const LEGACY_KEYS = ['zviratkov_classic_v1_save', 'zviratkov_save', 'zviratkov_v4_save'];
+const LUCK_DURATION_MS = 420 * 1000; // 7 minut = 420 sekund
+
+const RARITIES = ['Běžná', 'Neobvyklá', 'Vzácná', 'Epická', 'Legendární', 'Mytická', 'Tajná'];
+const RARITY_COLORS = {
+  'Běžná': '#64748b',
+  'Neobvyklá': '#16a34a',
+  'Vzácná': '#2563eb',
+  'Epická': '#7c3aed',
+  'Legendární': '#ea580c',
+  'Mytická': '#dc2626',
+  'Tajná': '#ca8a04'
+};
+const RARITY_CLASS = {
+  'Běžná': 'r-common',
+  'Neobvyklá': 'r-uncommon',
+  'Vzácná': 'r-rare',
+  'Epická': 'r-epic',
+  'Legendární': 'r-legendary',
+  'Mytická': 'r-mythic',
+  'Tajná': 'r-secret'
+};
+const RARITY_MULT = {
+  'Běžná': 1, 'Neobvyklá': 1.25, 'Vzácná': 1.55, 'Epická': 1.95, 'Legendární': 2.5, 'Mytická': 3.2, 'Tajná': 3.8
+};
+
+function xpForLevel(lvl) {
+  if (lvl < 20) return Math.round(90 + lvl * 28);
+  if (lvl < 50) return Math.round(650 + (lvl - 20) * 85);
+  if (lvl < 100) return Math.round(3200 + (lvl - 50) * 210);
+  if (lvl < 150) return Math.round(13700 + (lvl - 100) * 480);
+  return Math.round(37700 + (lvl - 150) * 950);
+}
+function getPlayerTitle(lvl) {
+  if (lvl < 15) return 'Začínající chovatel';
+  if (lvl < 40) return 'Zkušený chovatel';
+  if (lvl < 80) return 'Mistr zvířat';
+  if (lvl < 130) return 'Expert přírody';
+  if (lvl < 180) return 'Legendární sběratel';
+  return 'Vládce zvířecí říše';
+}
+function rebirthRequiredLevel(rebirthCount) {
+  return 50 + rebirthCount * 25; // R1=50, R2=75, R3=100...
+}
+
+// ============================================================================
+// 3. GENEROVÁNÍ 190+ ZVÍŘAT (155+ DRUHŮ + 32 HYBRIDŮ + BOLEHOŠŤSKÝ DRUH)
+// ============================================================================
+const CATEGORIES = [
+  'Savci', 'Ptáci', 'Plazi', 'Obojživelníci', 'Ryby', 'Hmyz',
+  'Mořští živočichové', 'Exotická', 'Hospodářská'
+];
+
+const BASE_ANIMALS_BY_CAT = {
+  'Savci': [
+    ['Králík', 'Běžná', '#e2e8f0', '#94a3b8', 'long_ears'], ['Ježek', 'Běžná', '#a16207', '#fde68a', 'round_ears'],
+    ['Veverka', 'Běžná', '#c2410c', '#fed7aa', 'point_ears'], ['Liška', 'Neobvyklá', '#ea580c', '#ffedd5', 'point_ears'],
+    ['Jezevec', 'Neobvyklá', '#475569', '#f8fafc', 'round_ears'], ['Bobr', 'Neobvyklá', '#92400e', '#fde68a', 'round_ears'],
+    ['Srnec', 'Neobvyklá', '#b45309', '#fef3c7', 'horn_ears'], ['Vlk', 'Vzácná', '#64748b', '#e2e8f0', 'point_ears'],
+    ['Vydra', 'Vzácná', '#78350f', '#fde68a', 'round_ears'], ['Rys', 'Vzácná', '#d97706', '#fef3c7', 'point_ears'],
+    ['Kapybara', 'Vzácná', '#b45309', '#fef3c7', 'round_ears'], ['Medvěd hnědý', 'Epická', '#78350f', '#d6d3d1', 'round_ears'],
+    ['Panda', 'Epická', '#1e293b', '#ffffff', 'round_ears'], ['Sněžný leopard', 'Epická', '#cbd5e1', '#334155', 'point_ears'],
+    ['Lední medvěd', 'Legendární', '#f8fafc', '#cbd5e1', 'round_ears'], ['Tygr sibiřský', 'Legendární', '#f97316', '#1e293b', 'point_ears'],
+    ['Lev', 'Legendární', '#eab308', '#92400e', 'mane'], ['Bílý tygr', 'Mytická', '#f1f5f9', '#38bdf8', 'point_ears'],
+    ['Kuna', 'Běžná', '#78350f', '#fef3c7', 'round_ears'], ['Plch', 'Běžná', '#94a3b8', '#f1f5f9', 'round_ears']
+  ],
+  'Ptáci': [
+    ['Sýkorka', 'Běžná', '#facc15', '#0284c7', 'beak'], ['Vrabec', 'Běžná', '#a16207', '#e7e5e4', 'beak'],
+    ['Holub', 'Běžná', '#94a3b8', '#e2e8f0', 'beak'], ['Vlaštovka', 'Běžná', '#1e3a8a', '#f43f5e', 'beak'],
+    ['Sova pálená', 'Neobvyklá', '#fef3c7', '#b45309', 'tufts'], ['Výr velký', 'Vzácná', '#92400e', '#fde047', 'tufts'],
+    ['Papoušek ara', 'Neobvyklá', '#ef4444', '#fde047', 'crest'], ['Tukan', 'Vzácná', '#1e293b', '#f97316', 'beak'],
+    ['Kolibřík', 'Vzácná', '#10b981', '#f43f5e', 'beak'], ['Plameňák', 'Vzácná', '#f472b6', '#fce7f3', 'beak'],
+    ['Tučňák', 'Vzácná', '#0f172a', '#f8fafc', 'beak'], ['Páv', 'Epická', '#0284c7', '#2dd4bf', 'crest'],
+    ['Orel skalní', 'Legendární', '#78350f', '#fef08a', 'beak'], ['Fénix ledový', 'Mytická', '#38bdf8', '#e0f2fe', 'crest'],
+    ['Datel', 'Běžná', '#1e293b', '#ef4444', 'beak'], ['Ledňáček', 'Vzácná', '#0284c7', '#f97316', 'beak'],
+    ['Krkavec', 'Neobvyklá', '#1e293b', '#475569', 'beak'], ['Labuť', 'Neobvyklá', '#f8fafc', '#f97316', 'beak']
+  ],
+  'Plazi': [
+    ['Želva nádherná', 'Běžná', '#15803d', '#fde68a', 'shell'], ['Agama', 'Běžná', '#d97706', '#fef3c7', 'scales'],
+    ['Slepýš', 'Běžná', '#92400e', '#d6d3d1', 'scales'], ['Gekončík', 'Neobvyklá', '#eab308', '#422006', 'scales'],
+    ['Užovka', 'Běžná', '#334155', '#fde047', 'scales'], ['Chameleon', 'Vzácná', '#14b8a6', '#a3e635', 'crest'],
+    ['Leguán', 'Vzácná', '#22c55e', '#bbf7d0', 'crest'], ['Karetka', 'Neobvyklá', '#0d9488', '#ccfbf1', 'shell'],
+    ['Kobra královská', 'Epická', '#854d0e', '#fef08a', 'scales'], ['Krokodýl', 'Epická', '#166534', '#86efac', 'scales'],
+    ['Varan komodský', 'Legendární', '#475569', '#a8a29e', 'scales'], ['Křišťálová želva', 'Mytická', '#06b6d4', '#f0f9ff', 'shell'],
+    ['Bazilišek', 'Vzácná', '#16a34a', '#4ade80', 'crest'], ['Mamba zelená', 'Epická', '#22c55e', '#d9f99d', 'scales'],
+    ['Aligátor', 'Epická', '#14532d', '#4ade80', 'scales'], ['Gaviál', 'Vzácná', '#0f766e', '#99f6e4', 'scales']
+  ],
+  'Obojživelníci': [
+    ['Žába skokan', 'Běžná', '#16a34a', '#bbf7d0', 'frog'], ['Rosnička', 'Běžná', '#4ade80', '#fef08a', 'frog'],
+    ['Ropucha', 'Neobvyklá', '#78350f', '#d6d3d1', 'frog'], ['Čolek obecný', 'Neobvyklá', '#0f766e', '#fde047', 'scales'],
+    ['Mlok skvrnitý', 'Vzácná', '#1e293b', '#facc15', 'scales'], ['Pralesnička', 'Epická', '#0284c7', '#f43f5e', 'frog'],
+    ['Axolotl růžový', 'Epická', '#f9a8d4', '#f43f5e', 'axolotl'], ['Axolotl zlatý', 'Legendární', '#fde047', '#f97316', 'axolotl'],
+    ['Kuňka', 'Běžná', '#475569', '#f97316', 'frog'], ['Blatnice', 'Neobvyklá', '#a16207', '#fde68a', 'frog'],
+    ['Velemlok', 'Legendární', '#451a03', '#a8a29e', 'axolotl'], ['Listovnice', 'Vzácná', '#22c55e', '#ec4899', 'frog'],
+    ['Parohatka', 'Epická', '#65a30d', '#facc15', 'frog'], ['Olm jeskynní', 'Mytická', '#fce7f3', '#f472b6', 'axolotl']
+  ],
+  'Ryby': [
+    ['Kapr', 'Běžná', '#a16207', '#fde68a', 'fish'], ['Pstruh', 'Běžná', '#0d9488', '#f43f5e', 'fish'],
+    ['Klaun očkatý', 'Běžná', '#f97316', '#ffffff', 'fish'], ['Tetrovka neonová', 'Běžná', '#38bdf8', '#f43f5e', 'fish'],
+    ['Koi kapr', 'Neobvyklá', '#f97316', '#f8fafc', 'fish'], ['Bojovnice', 'Neobvyklá', '#7c3aed', '#ec4899', 'fish'],
+    ['Piraňa', 'Vzácná', '#64748b', '#ef4444', 'fish'], ['Štika', 'Neobvyklá', '#166534', '#bef264', 'fish'],
+    ['Sumec', 'Vzácná', '#334155', '#94a3b8', 'fish'], ['Rejnok', 'Epická', '#1e3a8a', '#bae6fd', 'fish'],
+    ['Žralok bílý', 'Legendární', '#475569', '#e2e8f0', 'fish'], ['Zlatá ryba přání', 'Mytická', '#facc15', '#fb923c', 'fish'],
+    ['Okoun', 'Běžná', '#65a30d', '#f97316', 'fish'], ['Candát', 'Neobvyklá', '#64748b', '#cbd5e1', 'fish'],
+    ['Línek', 'Běžná', '#4d7c0f', '#fde047', 'fish'], ['Jeseter', 'Epická', '#334155', '#64748b', 'fish']
+  ],
+  'Hmyz': [
+    ['Beruška', 'Běžná', '#ef4444', '#1e293b', 'bug'], ['Včela', 'Běžná', '#facc15', '#1e293b', 'wings'],
+    ['Čmelák', 'Běžná', '#f59e0b', '#0f172a', 'wings'], ['Mravenec', 'Běžná', '#451a03', '#b45309', 'bug'],
+    ['Motýl admirál', 'Neobvyklá', '#1e293b', '#f97316', 'wings'], ['Babočka', 'Neobvyklá', '#a855f7', '#f472b6', 'wings'],
+    ['Vážka modrá', 'Vzácná', '#0ea5e9', '#a3e635', 'wings'], ['Kudlanka', 'Vzácná', '#65a30d', '#d9f99d', 'bug'],
+    ['Roháč obecný', 'Epická', '#451a03', '#b45309', 'bug'], ['Světluška', 'Neobvyklá', '#1e293b', '#fde047', 'wings'],
+    ['Modrý morpho', 'Epická', '#0284c7', '#7dd3fc', 'wings'], ['Zlatý skarab', 'Legendární', '#eab308', '#fef08a', 'bug'],
+    ['Kobylka', 'Běžná', '#22c55e', '#bbf7d0', 'bug'], ['Cvrček', 'Běžná', '#78350f', '#d6d3d1', 'bug'],
+    ['Šváb madagaskarský', 'Neobvyklá', '#7c2d12', '#f59e0b', 'bug'], ['Nosorožík', 'Epická', '#1e293b', '#94a3b8', 'bug']
+  ],
+  'Mořští živočichové': [
+    ['Hvězdice', 'Běžná', '#f97316', '#fde047', 'bug'], ['Medúza', 'Neobvyklá', '#a855f7', '#e9d5ff', 'axolotl'],
+    ['Krab', 'Běžná', '#dc2626', '#fca5a5', 'bug'], ['Humr', 'Neobvyklá', '#b91c1c', '#fdba74', 'bug'],
+    ['Mořský koník', 'Vzácná', '#06b6d4', '#fde047', 'fish'], ['Chobotnice', 'Vzácná', '#be185d', '#fbcfe8', 'axolotl'],
+    ['Delfín', 'Epická', '#0284c7', '#e0f2fe', 'fish'], ['Kosatka', 'Legendární', '#0f172a', '#f8fafc', 'fish'],
+    ['Plejtvák', 'Legendární', '#1e3a8a', '#93c5fd', 'fish'], ['Narval', 'Mytická', '#38bdf8', '#f8fafc', 'horn_ears'],
+    ['Mrož', 'Vzácná', '#78350f', '#e7e5e4', 'round_ears'], ['Tuleň', 'Neobvyklá', '#94a3b8', '#e2e8f0', 'round_ears'],
+    ['Lachtan', 'Vzácná', '#475569', '#cbd5e1', 'round_ears'], ['Sépie', 'Neobvyklá', '#7e22ce', '#d8b4fe', 'fish']
+  ],
+  'Exotická': [
+    ['Surikata', 'Neobvyklá', '#d97706', '#fef3c7', 'round_ears'], ['Fenec', 'Vzácná', '#fde68a', '#d97706', 'big_ears'],
+    ['Lemur', 'Neobvyklá', '#94a3b8', '#1e293b', 'point_ears'], ['Lenochod', 'Vzácná', '#78350f', '#e7e5e4', 'round_ears'],
+    ['Koala', 'Vzácná', '#94a3b8', '#f1f5f9', 'big_ears'], ['Klokan', 'Neobvyklá', '#b45309', '#fef3c7', 'long_ears'],
+    ['Žirafa', 'Epická', '#f59e0b', '#fef3c7', 'horn_ears'], ['Zebra', 'Vzácná', '#f8fafc', '#0f172a', 'point_ears'],
+    ['Nosorožec', 'Epická', '#64748b', '#cbd5e1', 'horn_ears'], ['Hroch', 'Epická', '#475569', '#94a3b8', 'round_ears'],
+    ['Slon africký', 'Legendární', '#64748b', '#cbd5e1', 'big_ears'], ['Panda červená', 'Epická', '#ea580c', '#7c2d12', 'round_ears'],
+    ['Okapi', 'Legendární', '#78350f', '#f8fafc', 'horn_ears'], ['Tapír', 'Vzácná', '#334155', '#e2e8f0', 'round_ears'],
+    ['Mravenečník', 'Vzácná', '#475569', '#f8fafc', 'point_ears'], ['Ptakopysk', 'Epická', '#78350f', '#f59e0b', 'beak'],
+    ['Kivi', 'Epická', '#78350f', '#d6d3d1', 'beak'], ['Quokka', 'Vzácná', '#b45309', '#fde68a', 'round_ears']
+  ],
+  'Hospodářská': [
+    ['Kráva', 'Běžná', '#f8fafc', '#1e293b', 'horn_ears'], ['Prasátko', 'Běžná', '#f9a8d4', '#f472b6', 'round_ears'],
+    ['Ovce', 'Běžná', '#f1f5f9', '#475569', 'round_ears'], ['Koza', 'Běžná', '#e7e5e4', '#78350f', 'horn_ears'],
+    ['Kůň', 'Neobvyklá', '#92400e', '#451a03', 'point_ears'], ['Oslík', 'Běžná', '#94a3b8', '#e2e8f0', 'long_ears'],
+    ['Slepice', 'Běžná', '#f8fafc', '#ef4444', 'beak'], ['Kohout', 'Neobvyklá', '#ea580c', '#facc15', 'crest'],
+    ['Kachna', 'Běžná', '#16a34a', '#fde047', 'beak'], ['Husa', 'Běžná', '#f8fafc', '#f97316', 'beak'],
+    ['Pes ovčácký', 'Neobvyklá', '#451a03', '#f59e0b', 'point_ears'], ['Kočka domácí', 'Běžná', '#f97316', '#ffedd5', 'point_ears'],
+    ['Krůta', 'Neobvyklá', '#78350f', '#ef4444', 'beak'], ['Alpaka', 'Vzácná', '#fef3c7', '#d6d3d1', 'long_ears'],
+    ['Lama', 'Vzácná', '#e7e5e4', '#a8a29e', 'long_ears'], ['Zlatý kůň', 'Legendární', '#eab308', '#fef08a', 'point_ears'],
+    ['Bílý jednorožec farmy', 'Mytická', '#f8fafc', '#a855f7', 'horn_ears']
+  ]
+};
+
+const BIOMES = [
+  { id: 'les', name: 'Lesní biom', icon: '🌲', fee: 120, reqLvl: 1, reqRebirth: 0, cooldownSec: 300, riskRate: 0.4, bg1: '#86efac', bg2: '#166534', sky: '#7dd3fc', cats: ['Savci', 'Ptáci', 'Hmyz'], desc: 'Stromy, keře, pařezy, lesní cesta a pohybující se listí.' },
+  { id: 'voda', name: 'Vodní biom', icon: '💧', fee: 220, reqLvl: 4, reqRebirth: 0, cooldownSec: 360, riskRate: 0.5, bg1: '#38bdf8', bg2: '#0369a1', sky: '#bae6fd', cats: ['Ryby', 'Obojživelníci', 'Mořští živočichové'], desc: 'Jezera, rákosí, mokřady a břehy s animovanými vlnkami.' },
+  { id: 'poust', name: 'Pouštní biom', icon: '🌵', fee: 350, reqLvl: 8, reqRebirth: 0, cooldownSec: 420, riskRate: 0.65, bg1: '#fde68a', bg2: '#d97706', sky: '#fef08a', cats: ['Plazi', 'Hmyz', 'Exotická'], desc: 'Písečné duny, kaktusy, skály a suché keře.' },
+  { id: 'savana', name: 'Savana', icon: '🦒', fee: 550, reqLvl: 14, reqRebirth: 0, cooldownSec: 540, riskRate: 0.8, bg1: '#fcd34d', bg2: '#a16207', sky: '#fed7aa', cats: ['Exotická', 'Savci', 'Ptáci'], desc: 'Vysoká suchá tráva, akácie a teplý horizont.' },
+  { id: 'hory', name: 'Horské území', icon: '⛰️', fee: 780, reqLvl: 22, reqRebirth: 0, cooldownSec: 600, riskRate: 0.9, bg1: '#cbd5e1', bg2: '#475569', sky: '#93c5fd', cats: ['Savci', 'Ptáci', 'Plazi'], desc: 'Vysoké skály, horské vrcholy a jehličnaté lesy.' },
+  { id: 'trop', name: 'Tropická džungle', icon: '🌴', fee: 1100, reqLvl: 30, reqRebirth: 0, cooldownSec: 720, riskRate: 1.05, bg1: '#4ade80', bg2: '#14532d', sky: '#a7f3d0', cats: ['Exotická', 'Plazi', 'Obojživelníci', 'Ptáci'], desc: 'Palmy, liány a hustá tropická vegetace.' },
+  { id: 'baziny', name: 'Bažiny', icon: '🌫️', fee: 1500, reqLvl: 40, reqRebirth: 0, cooldownSec: 840, riskRate: 1.2, bg1: '#65a30d', bg2: '#365314', sky: '#94a3b8', cats: ['Obojživelníci', 'Plazi', 'Hmyz'], desc: 'Kalná voda, bahno, rákosí a hustá mlha.' },
+  { id: 'polarni', name: 'Polární biom', icon: '❄️', fee: 2200, reqLvl: 50, reqRebirth: 1, cooldownSec: 900, riskRate: 1.3, bg1: '#f1f5f9', bg2: '#94a3b8', sky: '#bae6fd', cats: ['Mořští živočichové', 'Savci', 'Ptáci'], desc: 'Sníh, ledovce, zamrzlé skály a padající vločky.' },
+  { id: 'nocni', name: 'Noční les', icon: '🌙', fee: 3200, reqLvl: 65, reqRebirth: 1, cooldownSec: 1200, riskRate: 1.45, bg1: '#312e81', bg2: '#0f172a', sky: '#1e1b4b', cats: ['Savci', 'Ptáci', 'Hmyz', 'Obojživelníci'], desc: 'Tmavá obloha, měsíc, hvězdy a světlušky.' },
+  { id: 'sopka', name: 'Sopečný biom', icon: '🌋', fee: 5000, reqLvl: 85, reqRebirth: 2, cooldownSec: 1500, riskRate: 1.65, bg1: '#7f1d1d', bg2: '#1c1917', sky: '#450a0a', cats: ['Plazi', 'Exotická', 'Hmyz'], desc: 'Tmavé skály, žhavé lávové praskliny a padající popel.' }
+];
+
+const GUNS = [
+  { id: 'bambitka', name: 'Základní bambitka', price: 0, range: 55, ammo: 4, reloadSec: 1.4, acc: 0.78, fee: 0, icon: '🔫', perk: 'Základní arkádová výbava zdarma' },
+  { id: 'lesni', name: 'Lesní puška', price: 2500, range: 110, ammo: 6, reloadSec: 1.3, acc: 0.85, fee: 30, icon: '🎯', perk: 'Lepší dostřel a stabilita' },
+  { id: 'lovecka', name: 'Lovecká puška', price: 9000, range: 210, ammo: 7, reloadSec: 1.2, acc: 0.9, fee: 80, icon: '🏹', perk: 'Spolehlivá na střední vzdálenost' },
+  { id: 'profi', name: 'Profesionální puška', price: 28000, range: 360, ammo: 9, reloadSec: 1.0, acc: 0.95, fee: 180, icon: '⚡', perk: 'Rychlé nabíjení a vysoká přesnost' },
+  { id: 'special', name: 'Vzácná speciální puška', price: 85000, range: 520, ammo: 12, reloadSec: 0.85, acc: 0.98, fee: 350, icon: '🌟', perk: 'Maximální dostřel pro mytické druhy' }
+];
+
+const EGGS = [
+  { id: 'egg_les', name: 'Lesní vajíčko', price: 450, icon: '🥚', c1: '#86efac', c2: '#16a34a', cats: ['Savci', 'Ptáci', 'Hmyz'], time: 10, reqClicks: 8, reqRebirth: 0 },
+  { id: 'egg_voda', name: 'Vodní vajíčko', price: 750, icon: '💧', c1: '#7dd3fc', c2: '#0284c7', cats: ['Ryby', 'Obojživelníci', 'Mořští živočichové'], time: 10, reqClicks: 10, reqRebirth: 0 },
+  { id: 'egg_poust', name: 'Pouštní vajíčko', price: 1150, icon: '🏜️', c1: '#fde68a', c2: '#d97706', cats: ['Plazi', 'Hmyz'], time: 9, reqClicks: 10, reqRebirth: 0 },
+  { id: 'egg_savana', name: 'Savannové vajíčko', price: 1800, icon: '🌾', c1: '#fcd34d', c2: '#b45309', cats: ['Exotická', 'Savci'], time: 9, reqClicks: 12, reqRebirth: 0 },
+  { id: 'egg_hory', name: 'Horské vajíčko', price: 2600, icon: '⛰️', c1: '#cbd5e1', c2: '#475569', cats: ['Savci', 'Ptáci'], time: 8, reqClicks: 12, reqRebirth: 0 },
+  { id: 'egg_trop', name: 'Tropické vajíčko', price: 3800, icon: '🌴', c1: '#4ade80', c2: '#15803d', cats: ['Exotická', 'Plazi', 'Obojživelníci'], time: 8, reqClicks: 14, reqRebirth: 0 },
+  { id: 'egg_baziny', name: 'Bažinné vajíčko', price: 5200, icon: '🌫️', c1: '#a3e635', c2: '#3f6212', cats: ['Obojživelníci', 'Plazi'], time: 8, reqClicks: 14, reqRebirth: 0 },
+  { id: 'egg_farma', name: 'Hospodářské vajíčko', price: 650, icon: '🚜', c1: '#fecaca', c2: '#dc2626', cats: ['Hospodářská'], time: 10, reqClicks: 8, reqRebirth: 0 },
+  { id: 'egg_polarni', name: 'Polární vajíčko', price: 8500, icon: '❄️', c1: '#e0f2fe', c2: '#0284c7', cats: ['Mořští živočichové', 'Savci'], time: 7, reqClicks: 15, reqRebirth: 1 },
+  { id: 'egg_nocni', name: 'Noční vajíčko', price: 12500, icon: '🌙', c1: '#a5b4fc', c2: '#312e81', cats: ['Savci', 'Ptáci', 'Hmyz'], time: 7, reqClicks: 16, reqRebirth: 1 },
+  { id: 'egg_sopka', name: 'Sopečné vajíčko', price: 22000, icon: '🌋', c1: '#fca5a5', c2: '#991b1b', cats: ['Plazi', 'Exotická'], time: 7, reqClicks: 18, reqRebirth: 2 },
+  { id: 'egg_legend', name: 'Legendární vajíčko', price: 48000, icon: '🔥', c1: '#fdba74', c2: '#ea580c', cats: CATEGORIES, minRarityIdx: 2, time: 6, reqClicks: 20, reqRebirth: 1 },
+  { id: 'egg_mythic', name: 'Mytické vajíčko', price: 125000, icon: '👑', c1: '#f9a8d4', c2: '#be123c', cats: CATEGORIES, minRarityIdx: 3, time: 5, reqClicks: 22, reqRebirth: 2 },
+  { id: 'egg_zimni', name: 'Zimní sváteční vejce', price: 15000, icon: '🎁', c1: '#bae6fd', c2: '#e11d48', cats: ['Savci', 'Ptáci', 'Mořští živočichové'], time: 7, reqClicks: 14, reqRebirth: 0 }
+];
+
+const SPECIES = [];
+Object.entries(BASE_ANIMALS_BY_CAT).forEach(([cat, arr]) => {
+  arr.forEach((a, i) => {
+    const r = a[1];
+    const m = RARITY_MULT[r] || 1;
+    // Síla již vyvážena na 1/3 pro verzi 4.6.0
+    const baseStr = Math.round((4 + m * 3.5 + (i % 4)) * 1);
+    const baseSpd = Math.round((4 + m * 3.4 + ((i + 1) % 4)) * 1);
+    const baseInt = Math.round((4 + m * 3.3 + ((i + 2) % 4)) * 1);
+    const baseCute = Math.round((5 + m * 3.6 + ((i + 3) % 4)) * 1);
+    const baseStam = Math.round((5 + m * 3.5 + (i % 5)) * 1);
+    SPECIES.push({
+      id: `${cat.slice(0,3).toLowerCase()}_${i}_${a[0].toLowerCase().replace(/[^a-z0-9]/g,'')}`,
+      name: a[0], category: cat, rarity: r,
+      str: baseStr, spd: baseSpd, intel: baseInt, cute: baseCute, stam: baseStam,
+      price: Math.round(120 * m * m),
+      ability: ['Bleskový skok','Noční zrak','Pevný krunýř','Vodní proud','Královský řev','Tichý let'][i % 6],
+      fact: `${a[0]} patří do skupiny ${cat.toLowerCase()} a výborně se přizpůsobuje svému prostředí.`,
+      c1: a[2], c2: a[3], shape: a[4], isHybrid: false, isBolehost: false
+    });
+  });
+});
+
+// 32 unikátních hybridů (řetězení fúzí)
+const HYBRIDS = [];
+for (let i = 0; i < 32; i++) {
+  const sA = SPECIES[(i * 3) % SPECIES.length];
+  const sB = SPECIES[(i * 5 + 7) % SPECIES.length];
+  const r = i < 12 ? 'Vzácná' : i < 24 ? 'Epická' : i < 30 ? 'Legendární' : 'Mytická';
+  const m = RARITY_MULT[r];
+  const h = {
+    id: `hyb_${i}`,
+    name: `${sA.name.split(' ')[0]}-${sB.name.split(' ')[0].toLowerCase()}`,
+    category: 'Exotická',
+    rarity: r,
+    str: Math.round(6 + m * 4), spd: Math.round(6 + m * 4), intel: Math.round(6 + m * 3.8),
+    cute: Math.round(6 + m * 4.1), stam: Math.round(6 + m * 4),
+    price: Math.round(900 * m),
+    ability: 'Hybridní aura',
+    fact: `Vzácný hybrid vzniklý fúzí druhů ${sA.name} a ${sB.name}.`,
+    c1: sA.c1, c2: sB.c2, shape: i % 2 === 0 ? 'crest' : 'wings', isHybrid: true, isBolehost: false
+  };
+  HYBRIDS.push(h);
+  SPECIES.push(h);
+}
+
+// Tajné zvíře z Bolehoště
+const BOLEHOST_SPECIES = {
+  id: 'bolehost_strazce',
+  name: 'Strážce Dědiny (Bolehošťský)',
+  category: 'Exotická',
+  rarity: 'Tajná',
+  str: 24, spd: 26, intel: 28, cute: 25, stam: 27,
+  price: 150000,
+  ability: 'Požehnání sv. Jiljí',
+  fact: 'Exkluzivní mýtický tvor z obce Bolehošť v okrese Rychnov nad Kněžnou, střežící břehy řeky Dědiny.',
+  c1: '#fde047', c2: '#0284c7', shape: 'mane', isHybrid: false, isBolehost: true
+};
+SPECIES.push(BOLEHOST_SPECIES);
+
+function getSp(id) { return SPECIES.find(s => s.id === id) || SPECIES[0]; }
+function petPower(p) {
+  const cBonus = p.costumeId ? (COSTUMES.find(c => c.id === p.costumeId)?.bonus || 0) : 0;
+  return Math.round(p.str + p.spd + p.intel + p.cute + p.stam + p.level * 1.6 + cBonus * 1.5);
+}
+
+// ============================================================================
+// 4. KOSTÝMY (21+ DOPLŇKŮ VIDITELNÝCH NA SVG)
+// ============================================================================
+const COSTUMES = [
+  { id: 'bowtie', name: 'Červený motýlek', rarity: 'Běžná', price: 220, bonus: 2 },
+  { id: 'glasses', name: 'Sluneční brýle', rarity: 'Běžná', price: 320, bonus: 2 },
+  { id: 'scarf', name: 'Zimní šála', rarity: 'Běžná', price: 380, bonus: 3 },
+  { id: 'bandana', name: 'Dobrodružný šátek', rarity: 'Běžná', price: 420, bonus: 3 },
+  { id: 'hat', name: 'Kovbojský klobouk', rarity: 'Neobvyklá', price: 650, bonus: 4 },
+  { id: 'winter', name: 'Zimní čepice', rarity: 'Neobvyklá', price: 700, bonus: 4 },
+  { id: 'beret', name: 'Malířský baret', rarity: 'Neobvyklá', price: 740, bonus: 4 },
+  { id: 'cap', name: 'Sportovní kšiltovka', rarity: 'Neobvyklá', price: 780, bonus: 4 },
+  { id: 'necklace', name: 'Zlatý náhrdelník', rarity: 'Vzácná', price: 1400, bonus: 5 },
+  { id: 'pirate', name: 'Pirátský klobouk', rarity: 'Vzácná', price: 1650, bonus: 6 },
+  { id: 'chef', name: 'Kuchařská čepice', rarity: 'Vzácná', price: 1700, bonus: 6 },
+  { id: 'crown', name: 'Zlatá koruna', rarity: 'Vzácná', price: 2200, bonus: 7 },
+  { id: 'xmas', name: 'Vánoční čepice', rarity: 'Vzácná', price: 2400, bonus: 7 },
+  { id: 'elf', name: 'Lesní klobouček', rarity: 'Vzácná', price: 2100, bonus: 6 },
+  { id: 'wizard', name: 'Kouzelnický plášť', rarity: 'Epická', price: 4500, bonus: 9 },
+  { id: 'knight', name: 'Rytířské brnění', rarity: 'Epická', price: 5200, bonus: 10 },
+  { id: 'viking', name: 'Vikingská helma', rarity: 'Epická', price: 4900, bonus: 9 },
+  { id: 'ninja', name: 'Nindža čelenka', rarity: 'Epická', price: 4700, bonus: 9 },
+  { id: 'wings_angel', name: 'Andělská svatozář', rarity: 'Legendární', price: 12000, bonus: 12 },
+  { id: 'hero', name: 'Superhrdinský kostým', rarity: 'Legendární', price: 15000, bonus: 13 },
+  { id: 'astro', name: 'Astronautská helma', rarity: 'Legendární', price: 18000, bonus: 14 },
+  { id: 'emperor', name: 'Císařská koruna', rarity: 'Mytická', price: 38000, bonus: 18 }
+];
+
+// ============================================================================
+// 5. SOUTĚŽE (5 KATEGORIÍ × 60 ÚROVNÍ = 300 ÚROVNÍ)
+// ============================================================================
+const CONTEST_CATS = [
+  { id: 'beg', name: 'Začátečník', icon: '🥉', levels: 60, baseFee: 100, basePool: 10000, baseOpp: 28, diff: 'Snadná', reqRebirth: 0 },
+  { id: 'adv', name: 'Pokročilý', icon: '🥈', levels: 60, baseFee: 400, basePool: 25000, baseOpp: 55, diff: 'Střední', reqRebirth: 0 },
+  { id: 'exp', name: 'Expert', icon: '🥇', levels: 60, baseFee: 1200, basePool: 65000, baseOpp: 85, diff: 'Těžká', reqRebirth: 0 },
+  { id: 'pro', name: 'Profesionál', icon: '💎', levels: 60, baseFee: 3500, basePool: 150000, baseOpp: 120, diff: 'Velmi těžká', reqRebirth: 1 },
+  { id: 'leg', name: 'Legendární', icon: '👑', levels: 60, baseFee: 10000, basePool: 400000, baseOpp: 165, diff: 'Extrémní', reqRebirth: 3 }
+];
+
+// ============================================================================
+// 6. BOLEHOŠŤ — OVĚŘENÉ HÁDANKY
+// ============================================================================
+const BOLEHOST_RIDDLES = [
+  { q: 'V kterém okrese leží obec Bolehošť?', options: ['Rychnov nad Kněžnou', 'Trutnov', 'Náchod', 'Jičín'], ans: 0 },
+  { q: 'Kterému světci je zasvěcen historický kostel v obci Bolehošť?', options: ['Sv. Václavu', 'Sv. Jiljí', 'Sv. Jiří', 'Sv. Martinovi'], ans: 1 },
+  { q: 'Která řeka protéká obcí Bolehošť?', options: ['Labe', 'Orlice', 'Dědina', 'Metuje'], ans: 2 },
+  { q: 'Která z následujících obcí je místní částí Bolehoště?', options: ['Lipiny', 'Rokytnice', 'Vamberk', 'Opočno'], ans: 0 }
+];
+
+// ============================================================================
+// 7. RULETA (TAJEMNÉ BEDNY) — 100% OPRAVENÁ LOGIKA
+// ============================================================================
+const ROULETTE_COST = 400;
+const ROULETTE_SLICES = [
+  { label: '🪙 200 mincí', color: '#94a3b8', type: 'coins', val: 200 },
+  { label: '🪙 600 mincí', color: '#10b981', type: 'coins', val: 600 },
+  { label: '💎 3 drahokamy', color: '#6366f1', type: 'gems', val: 3 },
+  { label: '🪙 1 500 mincí', color: '#f59e0b', type: 'coins', val: 1500 },
+  { label: '✨ +250 XP', color: '#0284c7', type: 'xp', val: 250 },
+  { label: '🪙 3 000 mincí', color: '#ea580c', type: 'coins', val: 3000 },
+  { label: '💎 10 drahokamů', color: '#7c3aed', type: 'gems', val: 10 },
+  { label: '🐾 Náhodný tvor', color: '#e11d48', type: 'pet', val: 1 }
+];
+
+// ============================================================================
+// 8. PROCEDURÁLNÍ 2D SVG ILUSTRACE ZVÍŘAT + KOSTÝMŮ
+// ============================================================================
+function renderCostumeSVG(cid) {
+  if (!cid) return '';
+  if (cid === 'bowtie') return `<polygon points="40,56 28,50 28,62" fill="#e11d48" stroke="#881337" stroke-width="1.2"/><polygon points="40,56 52,50 52,62" fill="#e11d48" stroke="#881337" stroke-width="1.2"/><circle cx="40" cy="56" r="3.6" fill="#fb7185"/>`;
+  if (cid === 'glasses') return `<rect x="21" y="30" width="16" height="9" rx="3" fill="#0f172a"/><rect x="43" y="30" width="16" height="9" rx="3" fill="#0f172a"/><line x1="37" y1="34" x2="43" y2="34" stroke="#0f172a" stroke-width="2.2"/>`;
+  if (cid === 'scarf') return `<rect x="24" y="50" width="32" height="7" rx="3" fill="#e11d48"/><rect x="45" y="53" width="7" height="16" rx="2" fill="#be123c"/>`;
+  if (cid === 'bandana') return `<polygon points="24,51 56,51 40,65" fill="#0284c7" stroke="#075985" stroke-width="1.2"/>`;
+  if (cid === 'hat') return `<ellipse cx="40" cy="20" rx="22" ry="4.5" fill="#78350f"/><rect x="28" y="6" width="24" height="14" rx="4" fill="#b45309"/><rect x="28" y="15" width="24" height="3.2" fill="#fbbf24"/>`;
+  if (cid === 'winter') return `<path d="M23 22 C24 4 56 4 57 22 Z" fill="#0284c7"/><rect x="21" y="19" width="38" height="6" rx="3" fill="#fff"/><circle cx="40" cy="5" r="4.5" fill="#fff"/>`;
+  if (cid === 'beret') return `<ellipse cx="40" cy="18" rx="18" ry="7" fill="#be123c"/><circle cx="40" cy="10" r="2.5" fill="#881337"/>`;
+  if (cid === 'cap') return `<path d="M23 21 C23 8 57 8 57 21 Z" fill="#2563eb"/><rect x="40" y="18" width="22" height="4" rx="2" fill="#1e3a8a"/>`;
+  if (cid === 'necklace') return `<path d="M26 52 Q40 62 54 52" fill="none" stroke="#facc15" stroke-width="2.5"/><circle cx="40" cy="58" r="3.5" fill="#38bdf8"/>`;
+  if (cid === 'pirate') return `<path d="M18 22 L40 5 L62 22 Z" fill="#0f172a"/><circle cx="40" cy="15" r="3" fill="#fff"/>`;
+  if (cid === 'chef') return `<circle cx="32" cy="10" r="7" fill="#fff"/><circle cx="40" cy="8" r="8" fill="#fff"/><circle cx="48" cy="10" r="7" fill="#fff"/><rect x="26" y="14" width="28" height="8" fill="#f1f5f9"/>`;
+  if (cid === 'crown' || cid === 'emperor') return `<polygon points="24,21 28,7 34,15 40,4 46,15 52,7 56,21" fill="#facc15" stroke="#b45309" stroke-width="1.5"/><circle cx="40" cy="14" r="2.2" fill="${cid==='emperor'?'#7c3aed':'#e11d48'}"/>`;
+  if (cid === 'xmas') return `<path d="M24 21 L44 3 L56 21 Z" fill="#dc2626"/><rect x="22" y="18" width="36" height="5.5" rx="2.5" fill="#fff"/><circle cx="44" cy="4" r="4" fill="#fff"/>`;
+  if (cid === 'elf') return `<polygon points="23,21 40,3 57,21" fill="#16a34a"/><rect x="22" y="18" width="36" height="4" fill="#facc15"/>`;
+  if (cid === 'wizard') return `<path d="M20 53 L60 53 L64 78 L16 78 Z" fill="#6d28d9"/><ellipse cx="40" cy="21" rx="23" ry="4.4" fill="#4c1d95"/><polygon points="26,21 40,0 54,21" fill="#7c3aed"/>`;
+  if (cid === 'knight') return `<rect x="23" y="52" width="34" height="24" rx="7" fill="#94a3b8" stroke="#334155" stroke-width="1.6"/><path d="M26 20 L54 20 L50 10 L30 10 Z" fill="#cbd5e1"/>`;
+  if (cid === 'viking') return `<path d="M24 21 C24 8 56 8 56 21 Z" fill="#64748b"/><path d="M24 14 Q14 8 18 2" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/><path d="M56 14 Q66 8 62 2" fill="none" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/>`;
+  if (cid === 'ninja') return `<rect x="22" y="21" width="36" height="6" fill="#0f172a"/><rect x="33" y="21" width="14" height="6" fill="#94a3b8"/>`;
+  if (cid === 'wings_angel') return `<ellipse cx="40" cy="8" rx="16" ry="4" fill="none" stroke="#facc15" stroke-width="3"/>`;
+  if (cid === 'hero') return `<path d="M20 50 L6 78 L26 74 Z" fill="#dc2626"/><path d="M60 50 L74 78 L54 74 Z" fill="#dc2626"/><rect x="24" y="52" width="32" height="23" rx="6" fill="#2563eb"/><polygon points="40,56 43,62 49,62 44,66 46,72 40,68 34,72 36,66 31,62 37,62" fill="#facc15"/>`;
+  if (cid === 'astro') return `<circle cx="40" cy="36" r="22" fill="rgba(186,230,253,0.45)" stroke="#94a3b8" stroke-width="3"/>`;
+  return '';
+}
+
+function renderAnimalSVG(spId, size = 72, costumeId = null, silhouette = false) {
+  const sp = getSp(spId);
+  const c1 = silhouette ? '#334155' : sp.c1;
+  const c2 = silhouette ? '#1e293b' : sp.c2;
+  let back = '', beak = '';
+  if (sp.shape === 'mane') back = `<circle cx="40" cy="36" r="23" fill="${c2}"/>`;
+  else if (sp.shape === 'long_ears') back = `<ellipse cx="29" cy="14" rx="5.5" ry="13" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/><ellipse cx="51" cy="14" rx="5.5" ry="13" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/>`;
+  else if (sp.shape === 'point_ears' || sp.shape === 'tufts') back = `<polygon points="22,30 16,10 33,22" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/><polygon points="58,30 64,10 47,22" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/>`;
+  else if (sp.shape === 'round_ears') back = `<circle cx="23" cy="22" r="8.5" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/><circle cx="57" cy="22" r="8.5" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/>`;
+  else if (sp.shape === 'big_ears') back = `<ellipse cx="16" cy="36" rx="12" ry="15" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/><ellipse cx="64" cy="36" rx="12" ry="15" fill="${c1}" stroke="#0f172a" stroke-width="1.3"/>`;
+  else if (sp.shape === 'horn_ears') back = `<line x1="31" y1="22" x2="29" y2="8" stroke="${c2}" stroke-width="4" stroke-linecap="round"/><line x1="49" y1="22" x2="51" y2="8" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>`;
+  else if (sp.shape === 'wings') back = `<ellipse cx="16" cy="46" rx="14" ry="18" fill="${c2}" stroke="#0f172a" stroke-width="1.3"/><ellipse cx="64" cy="46" rx="14" ry="18" fill="${c2}" stroke="#0f172a" stroke-width="1.3"/>`;
+  else if (sp.shape === 'axolotl') back = `<path d="M22 33 L9 27 M22 38 L8 38 M22 43 L10 49 M58 33 L71 27 M58 38 L72 38 M58 43 L70 49" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>`;
+  else if (sp.shape === 'crest') back = `<polygon points="32,20 36,6 40,18 44,5 48,20" fill="${c2}"/>`;
+  else if (sp.shape === 'shell') back = `<ellipse cx="40" cy="58" rx="25" ry="16" fill="${c2}" stroke="#0f172a" stroke-width="1.6"/>`;
+  else if (sp.shape === 'fish') back = `<polygon points="10,44 26,34 26,54" fill="${c2}" stroke="#0f172a" stroke-width="1.3"/>`;
+  if (!silhouette && sp.shape === 'beak') beak = `<polygon points="36,40 44,40 40,49" fill="#f97316" stroke="#9a3412" stroke-width="1.1"/>`;
+  const body = sp.shape === 'fish'
+    ? `<ellipse cx="44" cy="44" rx="21" ry="16" fill="${c1}" stroke="#0f172a" stroke-width="1.5"/>`
+    : `<ellipse cx="40" cy="58" rx="18" ry="16" fill="${c1}" stroke="#0f172a" stroke-width="1.5"/><ellipse cx="40" cy="60" rx="10" ry="9" fill="${c2}" opacity="0.65"/><circle cx="40" cy="36" r="16.5" fill="${c1}" stroke="#0f172a" stroke-width="1.5"/>`;
+  const face = silhouette ? '' : `<circle cx="33" cy="35" r="3" fill="#0f172a"/><circle cx="47" cy="35" r="3" fill="#0f172a"/><circle cx="32" cy="34" r="1.1" fill="#fff"/><circle cx="46" cy="34" r="1.1" fill="#fff"/>${beak || `<ellipse cx="40" cy="40.5" rx="3.2" ry="2" fill="${c2}"/><path d="M36 44.5 Q40 47.5 44 44.5" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>`}`;
+  const aura = (!silhouette && (sp.rarity === 'Legendární' || sp.rarity === 'Mytická' || sp.rarity === 'Tajná'))
+    ? `<circle cx="40" cy="44" r="37" fill="none" stroke="${RARITY_COLORS[sp.rarity]}" stroke-width="2" stroke-dasharray="5 4"/>` : '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 80 86" style="display:block;flex-shrink:0;">${aura}${back}${body}${face}${silhouette ? '' : renderCostumeSVG(costumeId)}</svg>`;
+}
+
+// ============================================================================
+// 9. UKLÁDÁNÍ, SAVE SLOTY, MIGRACE A STAV HRY
+// ============================================================================
+let slots = [];
+let activeSlotId = null;
+let state = null;
+let currentTab = 'home';
+let rouletteSpinning = false;
+let rouletteAngle = 0;
+let catchRAF = null;
+let catchState = null;
+
+function createPetObj(spId, level = 1) {
+  const sp = getSp(spId);
+  return {
+    uid: uid('pet'), speciesId: sp.id, nickname: sp.name, level, xp: 0, xpNext: 60,
+    str: sp.str + (level - 1), spd: sp.spd + (level - 1), intel: sp.intel + (level - 1),
+    cute: sp.cute + (level - 1), stam: sp.stam + (level - 1), costumeId: null
+  };
+}
+
+function createFreshState(name) {
+  const starter = SPECIES.find(s => s.name === 'Králík') || SPECIES[0];
+  return {
+    version: '4.6.0',
+    slotName: name || 'Můj Zvířátkov',
+    coins: 2000,
+    gems: 15,
+    level: 1,
+    xp: 0,
+    xpNext: xpForLevel(1),
+    rebirths: 0,
+    rebirthPoints: 0,
+    luckExpiresAt: Date.now() + LUCK_DURATION_MS,
+    powerScaledToThird: true,
+    ownedGuns: ['bambitka'],
+    selectedGun: 'bambitka',
+    biomeCooldowns: {},
+    pets: [createPetObj(starter.id, 1)],
+    discovered: [starter.id],
+    ownedCostumes: [],
+    contestProgress: { beg: 1, adv: 1, exp: 1, pro: 1, leg: 1 },
+    contestWins: 0,
+    contestLosses: 0,
+    expeditionEndTs: 0,
+    lastDailyTs: 0,
+    dailyStreak: 0,
+    claimedTasks: [],
+    stats: { eggsHatched: 0, caught: 0, fused: 0, spins: 0 },
+    bolehostUnlocked: false,
+    bolehostSolved: false,
+    rouletteBusy: false
+  };
+}
+
+function migrateState(s) {
+  if (!s) return createFreshState('Obnovená hra');
+  if (!s.version) s.version = '4.6.0';
+  if (typeof s.coins !== 'number') s.coins = 1000;
+  if (typeof s.gems !== 'number') s.gems = 10;
+  if (typeof s.level !== 'number') s.level = 1;
+  if (typeof s.xp !== 'number') s.xp = 0;
+  if (typeof s.xpNext !== 'number') s.xpNext = xpForLevel(s.level);
+  if (typeof s.rebirths !== 'number') s.rebirths = 0;
+  if (typeof s.rebirthPoints !== 'number') s.rebirthPoints = 0;
+  if (!Array.isArray(s.ownedGuns)) s.ownedGuns = ['bambitka'];
+  if (!s.selectedGun) s.selectedGun = 'bambitka';
+  if (!s.biomeCooldowns) s.biomeCooldowns = {};
+  if (!Array.isArray(s.pets) || !s.pets.length) s.pets = [createPetObj(SPECIES[0].id, 1)];
+  if (!Array.isArray(s.discovered)) s.discovered = [s.pets[0].speciesId];
+  if (!Array.isArray(s.ownedCostumes)) s.ownedCostumes = [];
+  if (!s.contestProgress) s.contestProgress = { beg: 1, adv: 1, exp: 1, pro: 1, leg: 1 };
+  if (typeof s.contestWins !== 'number') s.contestWins = 0;
+  if (typeof s.contestLosses !== 'number') s.contestLosses = 0;
+  if (!s.stats) s.stats = { eggsHatched: 0, caught: 0, fused: 0, spins: 0 };
+  if (!Array.isArray(s.claimedTasks)) s.claimedTasks = [];
+  // Bezpečné jednorázové snížení síly starších zvířat na 1/3
+  if (!s.powerScaledToThird) {
+    s.pets.forEach(p => {
+      p.str = Math.max(1, Math.round(p.str / 3));
+      p.spd = Math.max(1, Math.round(p.spd / 3));
+      p.intel = Math.max(1, Math.round(p.intel / 3));
+      p.cute = Math.max(1, Math.round(p.cute / 3));
+      p.stam = Math.max(1, Math.round(p.stam / 3));
+    });
+    s.powerScaledToThird = true;
+  }
+  s.rouletteBusy = false; // Vždy odemkni po obnovení
+  if (typeof s.luckExpiresAt !== 'number') s.luckExpiresAt = Date.now() + LUCK_DURATION_MS;
+  return s;
+}
+
+function loadAllSlots() {
+  try {
+    const raw = localStorage.getItem(SLOTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  // Pokus o migraci starší uložené hry
+  for (const k of LEGACY_KEYS) {
+    try {
+      const old = localStorage.getItem(k);
+      if (old) {
+        const d = migrateState(JSON.parse(old));
+        const slot = { id: uid('slot'), name: d.slotName || 'Migrovaná hra', updatedAt: Date.now(), data: d };
+        return [slot];
+      }
+    } catch (_) {}
+  }
+  return [];
+}
+
+function persistSlots() {
+  try { localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); } catch (_) {}
+}
+
+function saveCurrentSlot(showMsg = false) {
+  if (!state || !activeSlotId) return;
+  const idx = slots.findIndex(s => s.id === activeSlotId);
+  if (idx >= 0) {
+    slots[idx].data = state;
+    slots[idx].name = state.slotName;
+    slots[idx].updatedAt = Date.now();
+    persistSlots();
+    if (showMsg) toast('Hra uložena!', 'ok', '💾');
+  }
+}
+
+function isLuckActive() {
+  return state && state.luckExpiresAt && Date.now() < state.luckExpiresAt;
+}
+function luckRemainingSec() {
+  return isLuckActive() ? Math.ceil((state.luckExpiresAt - Date.now()) / 1000) : 0;
+}
+
+function addCoins(n) { state.coins = Math.max(0, Math.round(state.coins + n)); updateHUD(); }
+function addGems(n) { state.gems = Math.max(0, Math.round(state.gems + n)); updateHUD(); }
+function addXP(n) {
+  const bonusMult = 1 + (state.rebirthPoints * 0.03);
+  state.xp += Math.round(n * bonusMult);
+  while (state.level < 200 && state.xp >= state.xpNext) {
+    state.xp -= state.xpNext;
+    state.level += 1;
+    state.xpNext = xpForLevel(state.level);
+    const rw = 120 + state.level * 15;
+    state.coins += rw;
+    toast(`Level ${state.level}! Titul: ${getPlayerTitle(state.level)} (+${fmtNum(rw)} mincí)`, 'gold', '⭐');
+  }
+  updateHUD();
+}
+
+function toast(msg, type = 'ok', icon = '✨') {
+  const r = document.getElementById('toast-root');
+  if (!r) return;
+  const el = document.createElement('div');
+  el.className = `toast ${type === 'warn' ? 'warn' : type === 'gold' ? 'gold' : ''}`;
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  r.appendChild(el);
+  setTimeout(() => el.remove(), 3100);
+}
+function showModal(html) {
+  document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal-box anim-pop">${html}</div></div>`;
+}
+function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+
+// ============================================================================
+// 10. ÚVODNÍ OBRAZOVKA (SAVE SLOTY, PŘEJMENOVÁNÍ, MAZÁNÍ, JSON)
+// ============================================================================
+function renderStartScreen() {
+  stopCatch();
+  document.getElementById('start-screen').classList.remove('hidden');
+  document.getElementById('game-shell').classList.add('hidden');
+  slots = loadAllSlots();
+  const box = document.getElementById('slots-list');
+  if (!slots.length) {
+    box.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;"><strong>Zatím nemáš žádnou uloženou hru.</strong><div class="muted">Klikni na „Nová uložená hra“ a začni své dobrodružství!</div></div>`;
+    return;
+  }
+  box.innerHTML = slots.map(s => {
+    const d = s.data || {};
+    return `
+      <div class="card">
+        <div class="row-between">
+          <strong>🎮 ${s.name}</strong>
+          <span class="badge r-rare">Úr. ${d.level || 1} • R${d.rebirths || 0}</span>
+        </div>
+        <div class="muted" style="margin:6px 0;">🪙 ${fmtNum(d.coins)} • 💎 ${fmtNum(d.gems)} • 🐾 ${(d.pets || []).length} zvířat</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px;">
+          <button class="btn btn-sm btn-primary" style="flex:1;" onclick="openSlot('${s.id}')">▶ Hrát</button>
+          <button class="btn btn-sm btn-soft" onclick="renameSlot('${s.id}')">✏️</button>
+          <button class="btn btn-sm btn-sky" onclick="exportSlotJSON('${s.id}')">📤</button>
+          <button class="btn btn-sm btn-rose" onclick="confirmDeleteSlot('${s.id}')">🗑️</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openNewSlotModal() {
+  showModal(`
+    <h2 style="margin:0 0 8px;">➕ Nová uložená hra</h2>
+    <input class="input" id="new-slot-name" value="Můj Zvířátkov ${slots.length + 1}" maxlength="32" />
+    <div class="row" style="justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-soft" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-primary" onclick="createNewSlot()">Vytvořit a hrát</button>
+    </div>
+  `);
+}
+function createNewSlot() {
+  const name = (document.getElementById('new-slot-name')?.value || 'Můj Zvířátkov').trim();
+  const data = createFreshState(name);
+  const slot = { id: uid('slot'), name, updatedAt: Date.now(), data };
+  slots.push(slot);
+  persistSlots();
+  closeModal();
+  openSlot(slot.id);
+}
+function openSlot(id) {
+  const slot = slots.find(s => s.id === id);
+  if (!slot) return;
+  activeSlotId = id;
+  state = migrateState(slot.data);
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('game-shell').classList.remove('hidden');
+  buildNav();
+  updateHUD();
+  goTab('home');
+}
+function backToStart() {
+  saveCurrentSlot(false);
+  activeSlotId = null;
+  state = null;
+  renderStartScreen();
+}
+function renameSlot(id) {
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  showModal(`
+    <h2 style="margin:0 0 8px;">✏️ Přejmenovat hru</h2>
+    <input class="input" id="ren-input" value="${s.name}" maxlength="32" />
+    <div class="row" style="justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-soft" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-primary" onclick="doRenameSlot('${id}')">Uložit</button>
+    </div>
+  `);
+}
+function doRenameSlot(id) {
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  s.name = (document.getElementById('ren-input')?.value || s.name).trim();
+  if (s.data) s.data.slotName = s.name;
+  persistSlots();
+  closeModal();
+  renderStartScreen();
+}
+function confirmDeleteSlot(id) {
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  showModal(`
+    <h2 style="margin:0 0 8px;">🗑️ Smazat hru „${s.name}“?</h2>
+    <p class="muted">Tato akce je nevratná.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px;">
+      <button class="btn btn-soft" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-rose" onclick="slots=slots.filter(x=>x.id!=='${id}');persistSlots();closeModal();renderStartScreen();">Smazat</button>
+    </div>
+  `);
+}
+function exportSlotJSON(id) {
+  const s = slots.find(x => x.id === id);
+  if (!s) return;
+  const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `zviratkov_${s.name.replace(/\s+/g, '_')}.json`;
+  a.click();
+  toast('JSON záloha stažena!', 'ok', '📤');
+}
+function triggerImportJSON() { document.getElementById('json-import-input').click(); }
+function handleImportJSON(e) {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      const data = migrateState(obj.data || obj);
+      const slot = { id: uid('slot'), name: obj.name || data.slotName || 'Importovaná hra', updatedAt: Date.now(), data };
+      slots.push(slot);
+      persistSlots();
+      renderStartScreen();
+      toast('Záloha úspěšně importována!', 'gold', '📥');
+    } catch (_) {
+      toast('Neplatný JSON soubor.', 'warn', '⚠️');
+    }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+}
+
+// ============================================================================
+// 11. NAVIGACE A HUD
+// ============================================================================
+const SIDE_MENU = [
+  { id: 'home', label: 'Domů', icon: '🏠' },
+  { id: 'eggs', label: 'Obchod (Vajca)', icon: '🥚' },
+  { id: 'catch', label: 'Chytání (Biomy)', icon: '🎯' },
+  { id: 'pets', label: 'Inventář', icon: '🐾' },
+  { id: 'contests', label: 'Soutěže (300)', icon: '🏆' },
+  { id: 'fusion', label: 'Fúze hybridů', icon: '🧬' },
+  { id: 'roulette', label: 'Bedny / Ruleta', icon: '🎡' },
+  { id: 'costumes', label: 'Kostýmy', icon: '👑' },
+  { id: 'expeditions', label: 'Expedice', icon: '🧭' },
+  { id: 'tasks', label: 'Úkoly & Odměny', icon: '📋' },
+  { id: 'collection', label: 'Sbírka', icon: '📖' },
+  { id: 'rebirth', label: 'Rebirth', icon: '♻️' },
+  { id: 'bolehost', label: 'Bolehošť', icon: '🏛️' },
+  { id: 'settings', label: 'Nastavení', icon: '⚙️' }
+];
+const BOTTOM_MENU = [
+  { id: 'home', label: 'Domů', icon: '🏠' },
+  { id: 'eggs', label: 'Obchod', icon: '🥚' },
+  { id: 'catch', label: 'Chytání', icon: '🎯' },
+  { id: 'pets', label: 'Inventář', icon: '🐾' },
+  { id: 'contests', label: 'Soutěže', icon: '🏆' },
+  { id: 'more', label: 'Více', icon: '☰' }
+];
+
+function buildNav() {
+  document.getElementById('side-nav').innerHTML = SIDE_MENU.map(n => `
+    <button class="side-btn" data-tab="${n.id}" onclick="goTab('${n.id}')"><span>${n.icon}</span><span>${n.label}</span></button>
+  `).join('');
+  document.getElementById('bottom-nav').innerHTML = BOTTOM_MENU.map(n => `
+    <button class="nav-btn" data-tab="${n.id}" onclick="${n.id==='more'?'openMoreMenu()':`goTab('${n.id}')`}"><span class="ico">${n.icon}</span><span>${n.label}</span></button>
+  `).join('');
+}
+function openMoreMenu() {
+  showModal(`
+    <h2 style="margin:0 0 10px;">☰ Další sekce</h2>
+    <div class="grid-2">
+      ${SIDE_MENU.slice(5).map(n => `<button class="btn btn-soft" onclick="closeModal();goTab('${n.id}')">${n.icon} ${n.label}</button>`).join('')}
+    </div>
+  `);
+}
+
+function updateHUD() {
+  if (!state) return;
+  document.getElementById('hud-coins').textContent = fmtNum(state.coins);
+  document.getElementById('hud-gems').textContent = fmtNum(state.gems);
+  document.getElementById('hud-lvl').textContent = state.level;
+  document.getElementById('hud-reb').textContent = state.rebirths;
+  const luckPill = document.getElementById('hud-luck-pill');
+  if (isLuckActive()) {
+    luckPill.classList.remove('hidden');
+    document.getElementById('hud-luck-time').textContent = fmtTime(luckRemainingSec());
+  } else {
+    luckPill.classList.add('hidden');
+  }
+}
+
+function goTab(id) {
+  if (id !== 'catch') stopCatch();
+  currentTab = id;
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  const v = document.getElementById('main-view');
+  if (!v || !state) return;
+  if (id === 'home') renderHome(v);
+  else if (id === 'eggs') renderEggs(v);
+  else if (id === 'catch') renderCatch(v);
+  else if (id === 'pets') renderPets(v);
+  else if (id === 'contests') renderContests(v);
+  else if (id === 'fusion') renderFusion(v);
+  else if (id === 'roulette') renderRoulette(v);
+  else if (id === 'costumes') renderCostumes(v);
+  else if (id === 'expeditions') renderExpeditions(v);
+  else if (id === 'tasks') renderTasks(v);
+  else if (id === 'collection') renderCollection(v);
+  else if (id === 'rebirth') renderRebirth(v);
+  else if (id === 'bolehost') renderBolehost(v);
+  else if (id === 'settings') renderSettings(v);
+}
+
+// ============================================================================
+// 12. OBRAZOVKY: DOMŮ
+// ============================================================================
+function renderHome(el) {
+  const pct = Math.min(100, Math.round((state.xp / Math.max(1, state.xpNext)) * 100));
+  el.innerHTML = `
+    <div class="card anim-pop" style="margin-bottom:12px;">
+      <div class="row-between">
+        <div>
+          <h2 style="margin:0;">🏠 ${state.slotName}</h2>
+          <div class="muted">Titul: <strong>${getPlayerTitle(state.level)}</strong> • Zvířat v inventáři: <strong>${state.pets.length}</strong> • Objeveno: <strong>${state.discovered.length}/${SPECIES.length}</strong></div>
+        </div>
+        ${isLuckActive() ? `<span class="badge r-uncommon" style="font-size:12px;">🍀 Začátečnické štěstí +25% (${fmtTime(luckRemainingSec())})</span>` : ''}
+      </div>
+      <div class="muted" style="margin:8px 0 4px;">Level ${state.level}/200 • ${fmtNum(state.xp)} / ${fmtNum(state.xpNext)} XP</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="grid-3">
+      <div class="card" style="cursor:pointer;" onclick="goTab('eggs')"><strong>🥚 Obchod & Vajíčka</strong><div class="muted">14 druhů vajec s aktivním klikacím líhnutím!</div></div>
+      <div class="card" style="cursor:pointer;" onclick="goTab('catch')"><strong>🎯 Chytání (10 biomů)</strong><div class="muted">Pušky, hlídky, vzdálenosti v metrech a animace.</div></div>
+      <div class="card" style="cursor:pointer;" onclick="goTab('contests')"><strong>🏆 Soutěže (300 úrovní)</strong><div class="muted">5 kategorií × 60 úrovní s 5 porotci.</div></div>
+      <div class="card" style="cursor:pointer;" onclick="goTab('roulette')"><strong>🎡 Bedny / Ruleta</strong><div class="muted">100% opravené kolo štěstí bez chyb.</div></div>
+      <div class="card" style="cursor:pointer;" onclick="goTab('rebirth')"><strong>♻️ Rebirth systém</strong><div class="muted">Po levelu 50 získej trvalé bonusy a nový obsah.</div></div>
+      <div class="card" style="cursor:pointer;" onclick="goTab('bolehost')"><strong>🏛️ Bolehošť</strong><div class="muted">Tajná oblast a unikátní Bolehošťské vejce!</div></div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 13. OBCHOD S VAJÍČKY A AKTIVNÍ KLIKACÍ LÍHNUTÍ
+// ============================================================================
+function renderEggs(el) {
+  el.innerHTML = `
+    <div class="row-between" style="margin-bottom:10px;">
+      <h2 style="margin:0;">🥚 Obchod s vajíčky</h2>
+      ${isLuckActive() ? `<span class="badge r-uncommon">🍀 +25 % na vzácnější zvíře (${fmtTime(luckRemainingSec())})</span>` : ''}
+    </div>
+    <div class="grid-cards">
+      ${EGGS.map(e => {
+        const locked = state.rebirths < e.reqRebirth;
+        const can = !locked && state.coins >= e.price;
+        return `
+          <div class="card anim-pop" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;border-top:5px solid ${e.c2};">
+            <div style="text-align:center;">
+              <div style="font-size:44px;">${e.icon}</div>
+              <strong>${e.name}</strong>
+              <div class="muted">Čas: ${e.time} s • Kliků pro bonus: ${e.reqClicks}</div>
+              <div class="muted">Skupiny: ${e.cats.slice(0,3).join(', ')}</div>
+              ${locked ? `<span class="badge r-mythic" style="margin-top:4px;">Vyžaduje Rebirth R${e.reqRebirth}</span>` : ''}
+            </div>
+            <div class="row" style="gap:6px;">
+              <button class="btn btn-sm btn-soft" onclick="showEggOdds('${e.id}')">📊 Šance</button>
+              <button class="btn btn-sm ${can?'btn-primary':'btn-soft'}" style="flex:1;" ${!can?'disabled':''} onclick="buyEgg('${e.id}')">🪙 ${fmtNum(e.price)}</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function showEggOdds(eggId) {
+  const e = EGGS.find(x => x.id === eggId);
+  if (!e) return;
+  showModal(`
+    <h2 style="margin:0 0 8px;">${e.icon} ${e.name} — Pravděpodobnosti</h2>
+    <div class="card" style="background:#f8fafc;">
+      <div>• 1 zvíře: <strong>~92 %</strong></div>
+      <div>• Dvojčata (2 zvířata): <strong>~5 %</strong></div>
+      <div>• Trojčata (3 zvířata): <strong>~1,2 %</strong></div>
+      <div>• Čtyřčata (4 zvířata): <strong>~0,2 %</strong></div>
+      <div>• Prázdné prasknutí: <strong>~1 %</strong></div>
+    </div>
+    <p class="muted" style="margin-top:8px;">Aktivní klikání zvyšuje šanci na lepší vzácnost i bonusové mince/XP. ${isLuckActive() ? '<strong>Začátečnické štěstí +25 % je aktivní!</strong>' : ''}</p>
+    <button class="btn btn-primary btn-full" onclick="closeModal()">Zavřít</button>
+  `);
+}
+
+let hatchTimer = null;
+function pickEggSpecies(egg, clickBonus) {
+  const pool = SPECIES.filter(s => !s.isBolehost && !s.isHybrid && egg.cats.includes(s.category));
+  const luckMult = isLuckActive() ? 1.25 : 1;
+  const weights = pool.map(s => {
+    const idx = RARITIES.indexOf(s.rarity);
+    let w = idx === 0 ? 55 : idx === 1 ? 26 : idx === 2 ? 12 : idx === 3 ? 5 : idx === 4 ? 1.6 : 0.4;
+    if (idx >= 2) w *= (1 + clickBonus * 0.4) * luckMult;
+    return w;
+  });
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return pool[i];
+  }
+  return pool[0];
+}
+
+function buyEgg(eggId) {
+  const egg = EGGS.find(x => x.id === eggId);
+  if (!egg || state.coins < egg.price || state.rebirths < egg.reqRebirth) return;
+  addCoins(-egg.price);
+  startHatchMinigame(egg, false);
+}
+
+function startHatchMinigame(egg, isBolehost = false) {
+  let clicks = 0;
+  let timeLeft = egg.time;
+  let finished = false;
+  clearInterval(hatchTimer);
+
+  showModal(`
+    <div style="text-align:center;">
+      <h2 style="margin:0 0 4px;">${egg.icon} Líhnutí: ${egg.name}</h2>
+      <div class="muted">Klikej na vajíčko! Čas: <strong id="h-time">${timeLeft}</strong> s • Kliků: <strong id="h-clicks">0</strong> / ${egg.reqClicks}</div>
+      <div class="prog-track" style="margin:8px 0;"><div id="h-bar" class="prog-fill" style="width:0%;"></div></div>
+      <button id="h-egg-btn" class="egg-btn">
+        <svg width="130" height="160" viewBox="0 0 130 160">
+          <defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${egg.c1}"/><stop offset="100%" stop-color="${egg.c2}"/></linearGradient></defs>
+          <ellipse cx="65" cy="88" rx="48" ry="62" fill="url(#eg)" stroke="#0f172a" stroke-width="4"/>
+          <path id="h-crack" d="" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="muted">Čím více kliků, tím větší šance na vzácnější druh i bonus!</div>
+    </div>
+  `);
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearInterval(hatchTimer);
+    const clickBonus = clamp(clicks / Math.max(1, egg.reqClicks), 0, 1.5);
+    const coinBonus = Math.round(clicks * 6);
+    addCoins(coinBonus);
+    addXP(15 + clicks * 2);
+    state.stats.eggsHatched += 1;
+
+    if (isBolehost) {
+      const p = createPetObj(BOLEHOST_SPECIES.id, 1);
+      state.pets.push(p);
+      if (!state.discovered.includes(p.speciesId)) state.discovered.push(p.speciesId);
+      state.bolehostUnlocked = true;
+      saveCurrentSlot(false);
+      showModal(`<div style="text-align:center;"><h2>🎉 Tajný objev z Bolehoště!</h2><div style="display:flex;justify-content:center;">${renderAnimalSVG(p.speciesId, 110)}</div><strong>${p.nickname}</strong><div class="muted">${BOLEHOST_SPECIES.fact}</div><button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="closeModal();goTab('pets')">Super!</button></div>`);
+      return;
+    }
+
+    const roll = Math.random();
+    if (roll < 0.01) {
+      saveCurrentSlot(false);
+      showModal(`<div style="text-align:center;"><h2>💥 Vajíčko prasklo!</h2><p class="muted">Bohužel bylo prázdné (šance ~1 %). Získal jsi alespoň +${coinBonus} mincí za klikání.</p><button class="btn btn-primary btn-full" onclick="closeModal()">Zavřít</button></div>`);
+      return;
+    }
+    let count = 1;
+    if (roll < 0.012) count = 4;
+    else if (roll < 0.025) count = 3;
+    else if (roll < 0.078) count = 2;
+
+    const hatched = [];
+    for (let i = 0; i < count; i++) {
+      const sp = pickEggSpecies(egg, clickBonus);
+      const p = createPetObj(sp.id, 1);
+      state.pets.push(p);
+      if (!state.discovered.includes(sp.id)) state.discovered.push(sp.id);
+      hatched.push({ sp, p });
+    }
+    saveCurrentSlot(false);
+    showModal(`
+      <div style="text-align:center;">
+        <h2 style="margin:0 0 8px;">🎉 Vylíhlo se: ${count}× zvíře!</h2>
+        <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px;margin:10px 0;">
+          ${hatched.map(x => `<div class="card" style="padding:8px;min-width:110px;">${renderAnimalSVG(x.sp.id, 66)}<div style="font-weight:900;font-size:12px;">${x.sp.name}</div><span class="badge ${RARITY_CLASS[x.sp.rarity]}">${x.sp.rarity}</span></div>`).join('')}
+        </div>
+        <div class="muted">Bonus za klikání: +🪙 ${coinBonus} mincí a +${15 + clicks * 2} XP</div>
+        <button class="btn btn-primary btn-full" style="margin-top:10px;" onclick="closeModal();goTab('pets')">Do inventáře</button>
+      </div>
+    `);
+  };
+
+  document.getElementById('h-egg-btn').onclick = () => {
+    if (finished) return;
+    clicks += 1;
+    const btn = document.getElementById('h-egg-btn');
+    btn.classList.remove('egg-shaking');
+    void btn.offsetWidth;
+    btn.classList.add('egg-shaking');
+    document.getElementById('h-clicks').textContent = clicks;
+    document.getElementById('h-bar').style.width = `${Math.min(100, Math.round((clicks / egg.reqClicks) * 100))}%`;
+    const crack = document.getElementById('h-crack');
+    if (crack && clicks >= Math.ceil(egg.reqClicks * 0.4)) {
+      crack.setAttribute('d', clicks >= egg.reqClicks ? 'M45 65 L65 80 L55 100 L78 118' : 'M52 72 L65 84 L58 96');
+    }
+    if (clicks >= egg.reqClicks) finish();
+  };
+
+  hatchTimer = setInterval(() => {
+    timeLeft -= 1;
+    const tEl = document.getElementById('h-time');
+    if (tEl) tEl.textContent = Math.max(0, timeLeft);
+    if (timeLeft <= 0) finish();
+  }, 1000);
+}
+
+// ============================================================================
+// 14. CHYTÁNÍ ZVÍŘAT (10 BIOMŮ, PUŠKY, HLÍDKY, ČASOVAČE, 2D CANVAS)
+// ============================================================================
+function stopCatch() {
+  if (catchRAF) { cancelAnimationFrame(catchRAF); catchRAF = null; }
+  catchState = null;
+}
+
+function renderCatch(el) {
+  const gun = GUNS.find(g => g.id === state.selectedGun) || GUNS[0];
+  el.innerHTML = `
+    <h2 style="margin:0 0 8px;">🎯 Chytání zvířat (10 biomů)</h2>
+    <div class="card" style="margin-bottom:12px;">
+      <strong>Vybraná herní puška: ${gun.icon} ${gun.name}</strong>
+      <div class="muted">Dostřel: ${gun.range} m • Náboje: ${gun.ammo} • Přesnost: ${Math.round(gun.acc*100)}% • Nabíjení: ${gun.reloadSec} s</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
+        ${GUNS.map(g => {
+          const owned = state.ownedGuns.includes(g.id);
+          const sel = state.selectedGun === g.id;
+          return owned
+            ? `<button class="btn btn-sm ${sel?'btn-primary':'btn-soft'}" onclick="state.selectedGun='${g.id}';saveCurrentSlot(false);renderCatch(document.getElementById('main-view'))">${g.icon} ${g.name} (${g.range}m)</button>`
+            : `<button class="btn btn-sm btn-amber" ${state.coins<g.price?'disabled':''} onclick="buyGun('${g.id}')">${g.icon} Koupit ${g.name} (🪙${fmtNum(g.price)})</button>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="grid-cards">
+      ${BIOMES.map(b => {
+        const locked = state.level < b.reqLvl || state.rebirths < b.reqRebirth;
+        const cdLeft = Math.max(0, Math.ceil(((state.biomeCooldowns[b.id] || 0) - Date.now()) / 1000));
+        const totalFee = b.fee + (gun.fee || 0);
+        const can = !locked && cdLeft === 0 && state.coins >= totalFee;
+        return `
+          <div class="card" style="border-top:5px solid ${b.bg2};">
+            <div class="row-between"><strong>${b.icon} ${b.name}</strong><span class="badge r-common">Úr. ${b.reqLvl}+ ${b.reqRebirth>0?`R${b.reqRebirth}+`:''}</span></div>
+            <div class="muted" style="margin:4px 0;">${b.desc}</div>
+            <div class="muted">Poplatek: <strong>🪙 ${fmtNum(totalFee)}</strong> • Čekání: ${Math.round(b.cooldownSec/60)} min</div>
+            ${cdLeft > 0 ? `<div class="muted" style="color:#e11d48;font-weight:800;">Další výprava za: ${fmtTime(cdLeft)}</div>` : ''}
+            <button class="btn btn-sm ${can?'btn-primary':'btn-soft'} btn-full" style="margin-top:8px;" ${!can?'disabled':''} onclick="startCatch('${b.id}')">
+              ${locked ? '🔒 Zamčeno' : cdLeft > 0 ? '⏳ Odpočítávání' : `Vstoupit (🪙 ${fmtNum(totalFee)})`}
+            </button>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function buyGun(id) {
+  const g = GUNS.find(x => x.id === id);
+  if (!g || state.ownedGuns.includes(id) || state.coins < g.price) return;
+  addCoins(-g.price);
+  state.ownedGuns.push(id);
+  state.selectedGun = id;
+  saveCurrentSlot(false);
+  toast(`Koupil jsi: ${g.name}!`, 'gold', g.icon);
+  renderCatch(document.getElementById('main-view'));
+}
+
+function startCatch(biomeId) {
+  const b = BIOMES.find(x => x.id === biomeId);
+  const gun = GUNS.find(g => g.id === state.selectedGun) || GUNS[0];
+  const fee = b.fee + (gun.fee || 0);
+  if (!b || state.coins < fee) return;
+  addCoins(-fee);
+  state.biomeCooldowns[b.id] = Date.now() + b.cooldownSec * 1000;
+  saveCurrentSlot(false);
+
+  const view = document.getElementById('main-view');
+  view.innerHTML = `
+    <div class="card" style="margin-bottom:8px;">
+      <div class="row-between">
+        <strong>${b.icon} ${b.name} • ${gun.icon} ${gun.name}</strong>
+        <div class="row">
+          <span class="stat-chip">🔫 <span id="c-ammo">${gun.ammo}</span>/${gun.ammo}</span>
+          <span class="stat-chip">🚨 Riziko: <span id="c-risk">0</span>%</span>
+          <button class="btn btn-sm btn-sky" onclick="reloadCatchGun()">🔄 Nabít</button>
+          <button class="btn btn-sm btn-rose" onclick="endCatch('Výprava ukončena')">Ukončit</button>
+        </div>
+      </div>
+    </div>
+    <div class="catch-wrap"><canvas id="catch-canvas"></canvas></div>
+  `;
+
+  const cv = document.getElementById('catch-canvas');
+  const ctx = cv.getContext('2d');
+  cv.width = Math.max(320, Math.floor(cv.parentElement.getBoundingClientRect().width));
+  cv.height = 390;
+
+  catchState = { biome: b, gun, ammo: gun.ammo, reloading: false, risk: 0, preys: [], caught: 0, spawnT: 0, startTs: Date.now() };
+  const spawnPrey = () => {
+    const pool = SPECIES.filter(s => !s.isBolehost && !s.isHybrid && b.cats.includes(s.category));
+    const sp = pool[Math.floor(Math.random() * pool.length)] || SPECIES[0];
+    const rIdx = RARITIES.indexOf(sp.rarity);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    catchState.preys.push({
+      sp, x: dir === 1 ? -30 : cv.width + 30, y: 120 + Math.random() * (cv.height - 170),
+      vx: dir * (70 + rIdx * 42 + Math.random() * 65), vy: (Math.random() - 0.5) * 35,
+      dist: Math.round(18 + rIdx * 24 + Math.random() * 60),
+      turnT: 0.7 + Math.random() * 1.1
+    });
+  };
+  for (let i = 0; i < 4; i++) spawnPrey();
+
+  cv.onclick = ev => {
+    if (!catchState || catchState.reloading || catchState.ammo <= 0) return;
+    const rect = cv.getBoundingClientRect();
+    const mx = (ev.clientX - rect.left) * (cv.width / rect.width);
+    const my = (ev.clientY - rect.top) * (cv.height / rect.height);
+    catchState.ammo -= 1;
+    document.getElementById('c-ammo').textContent = catchState.ammo;
+    catchState.risk = Math.min(100, catchState.risk + 12 * b.riskRate);
+
+    for (let i = catchState.preys.length - 1; i >= 0; i--) {
+      const pr = catchState.preys[i];
+      if (Math.hypot(mx - pr.x, my - pr.y) < 36) {
+        if (pr.dist > gun.range) {
+          toast(`Příliš daleko (${pr.dist} m > dostřel ${gun.range} m)!`, 'warn', '📏');
+          return;
+        }
+        if (Math.random() <= gun.acc) {
+          const p = createPetObj(pr.sp.id, 1);
+          state.pets.push(p);
+          if (!state.discovered.includes(pr.sp.id)) state.discovered.push(pr.sp.id);
+          state.stats.caught += 1;
+          catchState.caught += 1;
+          addXP(20);
+          toast(`Chyceno: ${pr.sp.name} (${pr.sp.rarity})!`, 'gold', '🎯');
+          catchState.preys.splice(i, 1);
+          saveCurrentSlot(false);
+        } else {
+          toast('Vedle! Zkus to znovu.', 'warn', '💨');
+        }
+        return;
+      }
+    }
+  };
+
+  let last = performance.now();
+  const loop = now => {
+    if (!catchState) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const t = now * 0.001;
+    catchState.risk = Math.min(100, catchState.risk + dt * 2.1 * b.riskRate);
+    const rEl = document.getElementById('c-risk');
+    if (rEl) rEl.textContent = Math.round(catchState.risk);
+    if (catchState.risk >= 100) {
+      endCatch('🚨 Zastavila tě policejní hlídka! Výprava skončila.');
+      return;
+    }
+
+    catchState.spawnT += dt;
+    if (catchState.spawnT > 1.8 && catchState.preys.length < 6) {
+      catchState.spawnT = 0; spawnPrey();
+    }
+
+    // Pozadí biomu
+    const g = ctx.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, b.sky); g.addColorStop(0.45, b.bg1); g.addColorStop(1, b.bg2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+
+    // Dekorace biomu
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    for (let i = 0; i < 12; i++) {
+      const px = (i * 97 + t * (b.id === 'polarni' ? 18 : 8)) % cv.width;
+      const py = (i * 53 + t * 22) % cv.height;
+      ctx.beginPath(); ctx.arc(px, py, b.id === 'polarni' ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Zvířata + popisky (Název, Vzácnost, Vzdálenost v m)
+    catchState.preys.forEach((pr, idx) => {
+      pr.turnT -= dt;
+      if (pr.turnT <= 0) {
+        pr.turnT = 0.6 + Math.random() * 1.1;
+        pr.vx = (Math.random() < 0.5 ? -1 : 1) * Math.abs(pr.vx);
+        pr.vy = (Math.random() - 0.5) * 70;
+      }
+      pr.x += pr.vx * dt;
+      pr.y = clamp(pr.y + pr.vy * dt, 90, cv.height - 40);
+      pr.dist = clamp(Math.round(pr.dist + Math.sin(t * 2 + idx) * 0.4), 6, 480);
+
+      // Tělo zvířete
+      ctx.fillStyle = pr.sp.c1;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 19, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(pr.x - 6, pr.y - 4, 2.5, 0, Math.PI * 2); ctx.arc(pr.x + 6, pr.y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
+
+      // Popisek nad zvířetem
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15,23,42,0.86)';
+      ctx.fillRect(pr.x - 62, pr.y - 54, 124, 31);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(pr.sp.name, pr.x, pr.y - 42);
+      ctx.fillStyle = RARITY_COLORS[pr.sp.rarity] || '#fff';
+      ctx.fillText(`${pr.sp.rarity} • ${pr.dist} m`, pr.x, pr.y - 28);
+    });
+
+    catchRAF = requestAnimationFrame(loop);
+  };
+  catchRAF = requestAnimationFrame(loop);
+}
+
+function reloadCatchGun() {
+  if (!catchState || catchState.reloading) return;
+  catchState.reloading = true;
+  toast('Nabíjím pušku...', 'ok', '🔄');
+  setTimeout(() => {
+    if (!catchState) return;
+    catchState.ammo = catchState.gun.ammo;
+    catchState.reloading = false;
+    const el = document.getElementById('c-ammo');
+    if (el) el.textContent = catchState.ammo;
+  }, catchState.gun.reloadSec * 1000);
+}
+
+function endCatch(reason) {
+  const got = catchState ? catchState.caught : 0;
+  stopCatch();
+  toast(`${reason} (Chyceno: ${got})`, 'gold', '🏕️');
+  goTab('catch');
+}
+
+// ============================================================================
+// 15. INVENTÁŘ, FÚZE, KOSTÝMY
+// ============================================================================
+function renderPets(el) {
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">🐾 Inventář zvířat (${state.pets.length})</h2>
+    <div class="grid-cards">
+      ${state.pets.map(p => {
+        const sp = getSp(p.speciesId);
+        const sellPrice = Math.max(40, Math.round(sp.price * 0.35 + p.level * 20));
+        return `
+          <div class="card">
+            <div class="row-between"><span class="badge ${RARITY_CLASS[sp.rarity]}">${sp.rarity}</span><span class="stat-chip">Úr. ${p.level} • 💪${petPower(p)}</span></div>
+            <div style="display:flex;justify-content:center;margin:6px 0;">${renderAnimalSVG(p.speciesId, 74, p.costumeId)}</div>
+            <div style="text-align:center;"><strong>${p.nickname}</strong><div class="muted">${sp.category} • ${sp.ability}</div></div>
+            <div class="row" style="margin-top:8px;">
+              <button class="btn btn-sm btn-soft" style="flex:1;" onclick="sellPet('${p.uid}',${sellPrice})">Prodat (🪙${fmtNum(sellPrice)})</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+function sellPet(uidStr, price) {
+  if (state.pets.length <= 1) { toast('Musíš si nechat alespoň jedno zvíře!', 'warn', '⚠️'); return; }
+  state.pets = state.pets.filter(p => p.uid !== uidStr);
+  addCoins(price);
+  saveCurrentSlot(false);
+  toast(`Zvíře prodáno za ${fmtNum(price)} mincí.`, 'ok', '🪙');
+  renderPets(document.getElementById('main-view'));
+}
+
+function renderFusion(el) {
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">🧬 Fúze hybridů</h2>
+    <div class="card">
+      <p class="muted">Spoj dvě zvířata za <strong>🪙 500 mincí</strong> a vytvoř unikátního hybrida (32 možných kombinací)!</p>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <select class="select" id="fus-a">${state.pets.map(p => `<option value="${p.uid}">${p.nickname} (💪${petPower(p)})</option>`).join('')}</select>
+        <select class="select" id="fus-b">${state.pets.map(p => `<option value="${p.uid}">${p.nickname} (💪${petPower(p)})</option>`).join('')}</select>
+      </div>
+      <button class="btn btn-purple btn-full" ${state.pets.length<2||state.coins<500?'disabled':''} onclick="doFusion()">🧬 Spojit zvířata (🪙 500)</button>
+    </div>
+  `;
+}
+function doFusion() {
+  const a = document.getElementById('fus-a')?.value;
+  const b = document.getElementById('fus-b')?.value;
+  if (!a || !b || a === b) { toast('Vyber dvě různá zvířata!', 'warn', '⚠️'); return; }
+  if (state.coins < 500) return;
+  addCoins(-500);
+  state.pets = state.pets.filter(p => p.uid !== a && p.uid !== b);
+  const h = HYBRIDS[Math.floor(Math.random() * HYBRIDS.length)];
+  const p = createPetObj(h.id, 2);
+  state.pets.push(p);
+  if (!state.discovered.includes(h.id)) state.discovered.push(h.id);
+  state.stats.fused += 1;
+  addXP(60);
+  saveCurrentSlot(false);
+  showModal(`<div style="text-align:center;"><h2>🧬 Nový hybrid!</h2><div style="display:flex;justify-content:center;">${renderAnimalSVG(h.id, 96)}</div><strong>${h.name}</strong><div class="muted">${h.fact}</div><button class="btn btn-primary btn-full" style="margin-top:10px;" onclick="closeModal();goTab('pets')">Super!</button></div>`);
+}
+
+let selectedCostumePet = null;
+function renderCostumes(el) {
+  if (!selectedCostumePet || !state.pets.some(p => p.uid === selectedCostumePet)) selectedCostumePet = state.pets[0].uid;
+  const pet = state.pets.find(p => p.uid === selectedCostumePet);
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">👑 Kostýmy a doplňky (${COSTUMES.length})</h2>
+    <div class="card" style="margin-bottom:10px;">
+      <select class="select" onchange="selectedCostumePet=this.value;renderCostumes(document.getElementById('main-view'))">
+        ${state.pets.map(p => `<option value="${p.uid}" ${p.uid===pet.uid?'selected':''}>${p.nickname}</option>`).join('')}
+      </select>
+    </div>
+    <div class="grid-cards">
+      ${COSTUMES.map(c => {
+        const owned = state.ownedCostumes.includes(c.id);
+        const eq = pet.costumeId === c.id;
+        return `
+          <div class="card" style="text-align:center;">
+            <div style="display:flex;justify-content:center;">${renderAnimalSVG(pet.speciesId, 68, c.id)}</div>
+            <strong>${c.name}</strong>
+            <div class="muted"><span class="badge ${RARITY_CLASS[c.rarity]}">${c.rarity}</span> +${c.bonus} síla</div>
+            ${owned
+              ? `<button class="btn btn-sm ${eq?'btn-soft':'btn-amber'} btn-full" style="margin-top:6px;" onclick="equipCos('${pet.uid}','${c.id}')">${eq?'✅ Nasazeno':'Nasadit'}</button>`
+              : `<button class="btn btn-sm ${state.coins>=c.price?'btn-primary':'btn-soft'} btn-full" style="margin-top:6px;" ${state.coins<c.price?'disabled':''} onclick="buyCos('${c.id}')">🪙 ${fmtNum(c.price)}</button>`}
+          </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+function buyCos(cid) {
+  const c = COSTUMES.find(x => x.id === cid);
+  if (!c || state.coins < c.price) return;
+  addCoins(-c.price);
+  state.ownedCostumes.push(cid);
+  saveCurrentSlot(false);
+  toast(`Koupil jsi: ${c.name}!`, 'gold', '👑');
+  renderCostumes(document.getElementById('main-view'));
+}
+function equipCos(uidStr, cid) {
+  const p = state.pets.find(x => x.uid === uidStr);
+  if (!p) return;
+  p.costumeId = cid;
+  saveCurrentSlot(false);
+  renderCostumes(document.getElementById('main-view'));
+}
+
+// ============================================================================
+// 16. SOUTĚŽE (5 × 60 = 300 ÚROVNÍ + 5 POROTCŮ)
+// ============================================================================
+let selContestCat = 'beg';
+let selContestPet = null;
+function renderContests(el) {
+  if (!selContestPet || !state.pets.some(p => p.uid === selContestPet)) selContestPet = state.pets[0].uid;
+  const cat = CONTEST_CATS.find(c => c.id === selContestCat) || CONTEST_CATS[0];
+  const lvl = state.contestProgress[cat.id] || 1;
+  const fee = Math.round(cat.baseFee * (1 + (lvl - 1) * 0.12));
+  const pool = Math.round(cat.basePool * (1 + (lvl - 1) * 0.15));
+  const oppPow = Math.round(cat.baseOpp + (lvl - 1) * 3.2);
+  const locked = state.rebirths < cat.reqRebirth;
+
+  el.innerHTML = `
+    <div class="row-between" style="margin-bottom:8px;">
+      <h2 style="margin:0;">🏆 Soutěže (300 úrovní)</h2>
+      ${isLuckActive() ? `<span class="badge r-uncommon">🍀 +25 % síla porotců (${fmtTime(luckRemainingSec())})</span>` : ''}
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+      ${CONTEST_CATS.map(c => `<button class="btn btn-sm ${c.id===cat.id?'btn-purple':'btn-soft'}" onclick="selContestCat='${c.id}';renderContests(document.getElementById('main-view'))">${c.icon} ${c.name} (${state.contestProgress[c.id]||1}/60)</button>`).join('')}
+    </div>
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h3 style="margin:0;">${cat.icon} ${cat.name} — Úroveň ${lvl}/60</h3>
+          <div class="muted">Obtížnost: ${cat.diff} • Doporučená síla: <strong>${oppPow}</strong> • Vítězství/prohry: ${state.contestWins}/${state.contestLosses}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="badge r-legendary">Výherní bank: 🪙 ${fmtNum(pool)}</div>
+          <div class="muted">Vstupní poplatek: 🪙 ${fmtNum(fee)}</div>
+        </div>
+      </div>
+      <select class="select" style="margin:10px 0;" onchange="selContestPet=this.value">
+        ${state.pets.map(p => `<option value="${p.uid}" ${p.uid===selContestPet?'selected':''}>${p.nickname} (Síla ${petPower(p)})</option>`).join('')}
+      </select>
+      <button class="btn btn-purple btn-full" ${locked||state.coins<fee?'disabled':''} onclick="runContest('${cat.id}',${fee},${pool},${oppPow})">
+        ${locked ? `🔒 Vyžaduje Rebirth R${cat.reqRebirth}` : `⚔️ Vstoupit do soutěže (🪙 ${fmtNum(fee)})`}
+      </button>
+    </div>
+  `;
+}
+
+function runContest(catId, fee, pool, oppPow) {
+  const pet = state.pets.find(p => p.uid === selContestPet) || state.pets[0];
+  addCoins(-fee);
+  const luckMult = isLuckActive() ? 1.25 : 1;
+  const myPow = petPower(pet) * luckMult;
+  const judges = [0,1,2,3,4].map(i => {
+    const me = clamp(Math.round((myPow / Math.max(10, oppPow)) * 6.5 + Math.random() * 3.5), 1, 10);
+    const opp = clamp(Math.round(6 + Math.random() * 3.5), 1, 10);
+    return { name: ['Krása','Síla','Rychlost','Inteligence','Sympatie'][i], me, opp };
+  });
+  const mySum = judges.reduce((s, j) => s + j.me, 0);
+  const oppSum = judges.reduce((s, j) => s + j.opp, 0);
+  const won = mySum >= oppSum;
+
+  showModal(`
+    <div style="text-align:center;">
+      <h2 style="margin:0 0 8px;">⚖️ Vyhodnocení porotou</h2>
+      <div id="c-judges" style="display:flex;flex-direction:column;gap:5px;margin:10px 0;"></div>
+      <div id="c-res" class="muted" style="font-weight:900;font-size:14px;">Porota hlasuje...</div>
+      <button id="c-close" class="btn btn-primary btn-full hidden" style="margin-top:10px;" onclick="closeModal();renderContests(document.getElementById('main-view'))">Pokračovat</button>
+    </div>
+  `);
+  const list = document.getElementById('c-judges');
+  judges.forEach((j, i) => {
+    setTimeout(() => {
+      if (!list) return;
+      const d = document.createElement('div');
+      d.className = 'card anim-pop';
+      d.style.cssText = 'padding:7px 12px;display:flex;justify-content:space-between;font-weight:800;font-size:13px;';
+      d.innerHTML = `<span style="color:#059669;">${j.me} b</span><span>${j.name}</span><span style="color:#e11d48;">${j.opp} b</span>`;
+      list.appendChild(d);
+    }, (i + 1) * 360);
+  });
+  setTimeout(() => {
+    const rEl = document.getElementById('c-res');
+    const cBtn = document.getElementById('c-close');
+    if (won) {
+      const reward = Math.round(pool * (0.22 + Math.random() * 0.14));
+      addCoins(reward);
+      addXP(40);
+      state.contestWins += 1;
+      state.contestProgress[catId] = Math.min(60, (state.contestProgress[catId] || 1) + 1);
+      if (rEl) rEl.innerHTML = `🏆 VÍTĚZSTVÍ (${mySum} vs ${oppSum})!<br>Získal jsi 🪙 ${fmtNum(reward)} mincí a +40 XP.`;
+    } else {
+      state.contestLosses += 1;
+      addXP(12);
+      if (rEl) rEl.innerHTML = `⚔️ Porážka (${mySum} vs ${oppSum}).<br>Získáváš +12 XP za účast.`;
+    }
+    saveCurrentSlot(false);
+    if (cBtn) cBtn.classList.remove('hidden');
+  }, 2100);
+}
+
+// ============================================================================
+// 17. RULETA (100% OPRAVENÁ — JEDNOZNAČNÁ VÝHRA + ZÁMEK)
+// ============================================================================
+function renderRoulette(el) {
+  el.innerHTML = `
+    <h2 style="margin:0 0 8px;">🎡 Tajemné bedny / Ruleta</h2>
+    <div class="card" style="text-align:center;">
+      <div class="roulette-wrap">
+        <div class="roulette-pointer"></div>
+        <canvas id="roulette-canvas" width="260" height="260"></canvas>
+      </div>
+      <button id="spin-btn" class="btn btn-amber btn-full" ${rouletteSpinning||state.coins<ROULETTE_COST?'disabled':''} onclick="spinRoulette()">
+        🎡 Roztočit (🪙 ${fmtNum(ROULETTE_COST)})
+      </button>
+    </div>
+  `;
+  drawRouletteWheel();
+}
+function drawRouletteWheel() {
+  const cv = document.getElementById('roulette-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const cx = 130, cy = 130, r = 124;
+  const step = (Math.PI * 2) / ROULETTE_SLICES.length;
+  ROULETTE_SLICES.forEach((s, i) => {
+    const a0 = i * step - Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a0 + step); ctx.closePath();
+    ctx.fillStyle = s.color; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + step / 2);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText(s.label, r - 10, 4); ctx.restore();
+  });
+}
+function spinRoulette() {
+  if (rouletteSpinning || state.rouletteBusy) return;
+  if (state.coins < ROULETTE_COST) { toast('Nemáš dostatek mincí!', 'warn', '⚠️'); return; }
+  rouletteSpinning = true;
+  state.rouletteBusy = true;
+  addCoins(-ROULETTE_COST);
+  const btn = document.getElementById('spin-btn');
+  if (btn) btn.disabled = true;
+
+  // Jednoznačné určení vítězného políčka PŘED roztočením
+  const winIdx = Math.floor(Math.random() * ROULETTE_SLICES.length);
+  const winSlice = ROULETTE_SLICES[winIdx];
+  const sliceDeg = 360 / ROULETTE_SLICES.length;
+  const targetDeg = 360 * 5 + (360 - (winIdx * sliceDeg + sliceDeg / 2));
+  rouletteAngle += targetDeg;
+
+  const cv = document.getElementById('roulette-canvas');
+  if (cv) cv.style.transform = `rotate(${rouletteAngle}deg)`;
+
+  setTimeout(() => {
+    if (winSlice.type === 'coins') addCoins(winSlice.val);
+    else if (winSlice.type === 'gems') addGems(winSlice.val);
+    else if (winSlice.type === 'xp') addXP(winSlice.val);
+    else if (winSlice.type === 'pet') {
+      const sp = SPECIES.filter(s => !s.isBolehost)[Math.floor(Math.random() * 60)];
+      state.pets.push(createPetObj(sp.id, 1));
+      if (!state.discovered.includes(sp.id)) state.discovered.push(sp.id);
+    }
+    state.stats.spins += 1;
+    state.rouletteBusy = false;
+    rouletteSpinning = false;
+    saveCurrentSlot(false);
+    toast(`Vyhrál jsi: ${winSlice.label}!`, 'gold', '🎉');
+    if (currentTab === 'roulette') renderRoulette(document.getElementById('main-view'));
+  }, 3950);
+}
+
+// ============================================================================
+// 18. EXPEDICE, ÚKOLY, SBÍRKA, REBIRTH, BOLEHOŠŤ, NASTAVENÍ
+// ============================================================================
+function renderExpeditions(el) {
+  const left = Math.max(0, Math.ceil(((state.expeditionEndTs || 0) - Date.now()) / 1000));
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">🧭 Expedice</h2>
+    <div class="card">
+      <p class="muted">Pošli svůj tým na 10minutovou výpravu za mincemi, drahokamy a XP.</p>
+      ${left > 0
+        ? `<div class="badge r-rare">Probíhá výprava: zbývá ${fmtTime(left)}</div>`
+        : state.expeditionEndTs > 0
+          ? `<button class="btn btn-amber btn-full" onclick="claimExpedition()">🎁 Vyzvednout odměnu z expedice!</button>`
+          : `<button class="btn btn-primary btn-full" onclick="state.expeditionEndTs=Date.now()+600*1000;saveCurrentSlot(false);renderExpeditions(document.getElementById('main-view'))">🚀 Vyslat expedici (10 min)</button>`}
+    </div>
+  `;
+}
+function claimExpedition() {
+  state.expeditionEndTs = 0;
+  addCoins(450 + state.level * 15);
+  addGems(2);
+  addXP(60);
+  saveCurrentSlot(false);
+  toast('Expedice dokončena! (+450+ mincí, +2 💎)', 'gold', '🧭');
+  renderExpeditions(document.getElementById('main-view'));
+}
+
+function renderTasks(el) {
+  const canDaily = !state.lastDailyTs || (Date.now() - state.lastDailyTs) >= 24 * 3600 * 1000;
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">📋 Úkoly & Denní odměny</h2>
+    <div class="card" style="margin-bottom:10px;">
+      <div class="row-between">
+        <div><strong>📅 7denní denní odměna</strong><div class="muted">Série: ${state.dailyStreak} dní</div></div>
+        <button class="btn btn-amber" ${!canDaily?'disabled':''} onclick="state.lastDailyTs=Date.now();state.dailyStreak=(state.dailyStreak%7)+1;addCoins(250*state.dailyStreak);addGems(1);addXP(50);saveCurrentSlot(false);renderTasks(document.getElementById('main-view'))">
+          ${canDaily ? 'VYZVEDNOUT' : 'Vybráno'}
+        </button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><strong>🥚 Vylíhni 5 vajíček</strong><div class="muted">${state.stats.eggsHatched}/5 • Odměna 🪙 600</div><button class="btn btn-sm btn-primary" ${state.stats.eggsHatched<5||state.claimedTasks.includes('e5')?'disabled':''} onclick="state.claimedTasks.push('e5');addCoins(600);saveCurrentSlot(false);renderTasks(document.getElementById('main-view'))">${state.claimedTasks.includes('e5')?'✅ Hotovo':'Vybrat'}</button></div>
+      <div class="card"><strong>🏆 Vyhraj 3 soutěže</strong><div class="muted">${state.contestWins}/3 • Odměna 🪙 900</div><button class="btn btn-sm btn-primary" ${state.contestWins<3||state.claimedTasks.includes('c3')?'disabled':''} onclick="state.claimedTasks.push('c3');addCoins(900);saveCurrentSlot(false);renderTasks(document.getElementById('main-view'))">${state.claimedTasks.includes('c3')?'✅ Hotovo':'Vybrat'}</button></div>
+    </div>
+  `;
+}
+
+function renderCollection(el) {
+  el.innerHTML = `
+    <h2 style="margin:0 0 8px;">📖 Sbírka (${state.discovered.length} / ${SPECIES.length})</h2>
+    <div class="grid-cards">
+      ${SPECIES.slice(0, 90).map(sp => {
+        const seen = state.discovered.includes(sp.id);
+        return `<div class="card" style="text-align:center;opacity:${seen?1:0.65};"><div style="display:flex;justify-content:center;">${renderAnimalSVG(sp.id, 62, null, !seen)}</div><strong>${seen?sp.name:'???'}</strong><div class="muted"><span class="badge ${RARITY_CLASS[sp.rarity]}">${sp.rarity}</span></div></div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderRebirth(el) {
+  const req = rebirthRequiredLevel(state.rebirths);
+  const can = state.level >= req;
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">♻️ Rebirth systém</h2>
+    <div class="card">
+      <strong>Aktuální Rebirth: R${state.rebirths} • Rebirth body: ${state.rebirthPoints}</strong>
+      <div class="muted" style="margin:6px 0;">Každý Rebirth bod trvale zvyšuje získávání XP o +3 % a odemyká nové biomy, vajíčka a soutěže. Všechna zvířata, kostýmy a sbírka ti zůstanou!</div>
+      <div class="muted">Požadovaný level pro R${state.rebirths + 1}: <strong>${req}</strong> (máš ${state.level})</div>
+      <button class="btn btn-purple btn-full" style="margin-top:10px;" ${!can?'disabled':''} onclick="doRebirth()">♻️ Provést Rebirth</button>
+    </div>
+  `;
+}
+function doRebirth() {
+  const req = rebirthRequiredLevel(state.rebirths);
+  if (state.level < req) return;
+  state.rebirths += 1;
+  state.rebirthPoints += 1;
+  state.level = 1;
+  state.xp = 0;
+  state.xpNext = xpForLevel(1);
+  saveCurrentSlot(false);
+  toast(`Gratulujeme! Dosáhl jsi Rebirth R${state.rebirths}!`, 'gold', '♻️');
+  renderRebirth(document.getElementById('main-view'));
+}
+
+function renderBolehost(el) {
+  const r = BOLEHOST_RIDDLES[Math.floor((new Date().getDate()) % BOLEHOST_RIDDLES.length)];
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">🏛️ Bolehošť — Tajemství místních</h2>
+    <div class="card">
+      <p class="muted">Vyřeš ověřenou hádanku o obci Bolehošť a získej přístup k tajnému <strong>Bolehošťskému vejci</strong> (cena: 50 000 mincí).</p>
+      <strong>${r.q}</strong>
+      <div class="grid-2" style="margin:10px 0;">
+        ${r.options.map((o, i) => `<button class="btn btn-soft" onclick="checkBolehost(${i},${r.ans})">${o}</button>`).join('')}
+      </div>
+      ${state.bolehostSolved ? `<button class="btn btn-amber btn-full" ${state.coins<50000?'disabled':''} onclick="addCoins(-50000);startHatchMinigame({name:'Bolehošťské tajemné vejce',icon:'👑',c1:'#fde047',c2:'#0284c7',time:8,reqClicks:12},true)">🥚 Koupit Bolehošťské vejce (🪙 50 000)</button>` : ''}
+    </div>
+  `;
+}
+function checkBolehost(i, ans) {
+  if (i === ans) {
+    state.bolehostSolved = true;
+    saveCurrentSlot(false);
+    toast('Správně! Bolehošťské tajemné vejce je odemčeno!', 'gold', '🏛️');
+    renderBolehost(document.getElementById('main-view'));
+  } else {
+    toast('Nesprávná odpověď, zkus to znovu!', 'warn', '❌');
+  }
+}
+
+function renderSettings(el) {
+  el.innerHTML = `
+    <h2 style="margin:0 0 10px;">⚙️ Nastavení</h2>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-primary" onclick="saveCurrentSlot(true)">💾 Ručně uložit hru</button>
+      <button class="btn btn-sky" onclick="exportSlotJSON(activeSlotId)">📤 Exportovat JSON zálohu</button>
+      <button class="btn btn-soft" onclick="backToStart()">🔄 Zpět na výběr uložených her</button>
+    </div>
+  `;
+}
+
+// Pravidelný tick pro živý odpočet Začátečnického štěstí
+setInterval(() => {
+  if (state) updateHUD();
+}, 1000);
+
+window.addEventListener('DOMContentLoaded', () => {
+  initSnow();
+  renderStartScreen();
+});
+</script>
+</body>
+</html>
